@@ -30,7 +30,25 @@ class WidgetData {
       (defaultTargetPlatform == TargetPlatform.android ||
           defaultTargetPlatform == TargetPlatform.iOS);
 
-  /// JSON для віджета: перше місце зі списку.
+  /// Дані одного місця: назва, черга, інтервали на 48 год.
+  static Map<String, dynamic> _place(Place place, RegionSchedule s, int n) {
+    final q = place.address?.queue;
+    final known = q != null && s.queueNames.containsKey(q);
+    return {
+      'name': place.name,
+      'queue': q == null ? '' : queueShort(q),
+      'iv': known
+          ? [
+              for (final i in s.intervalsFor(q))
+                if (i.end > n - 3600 && i.start < n + 2 * 86400) [i.start, i.end, i.power.index],
+            ]
+          : <List<int>>[],
+      'empty': s.days.isEmpty || !known,
+    };
+  }
+
+  /// JSON для віджета: перше місце окремо (великий вигляд) і всі місця
+  /// списком (коли їх кілька).
   @visibleForTesting
   static Map<String, dynamic>? build(
     List<(Place, RegionSchedule)> items, {
@@ -60,6 +78,7 @@ class WidgetData {
       'day': today,
       'slots': todaySlots == null ? '' : todaySlots.map((p) => p.index).join(),
       'iv': iv,
+      'places': [for (final (p, sc) in items.take(6)) _place(p, sc, n)],
       // Колір «світло є» з теми застосунку.
       'accent': accentHex,
       // Тема застосунку: режим, стиль фону й обидві палітри.
@@ -81,6 +100,7 @@ class WidgetData {
         'upcoming': tr('Наступні відключення'),
         'clear': tr('без відключень'),
         'updated': tr('Оновлено {0}'),
+        'now': tr('зараз'),
       },
     };
   }

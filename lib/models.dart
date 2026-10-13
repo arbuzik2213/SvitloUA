@@ -185,7 +185,12 @@ class RegionSchedule {
 }
 
 /// Номер черги без префікса: GPV3.1 -> 3.1.
-String queueShort(String key) => key.replaceFirst('GPV', '');
+/// Черга невідома, але графік беремо за адресою будинку (Вінниця, поки
+/// відключень немає й сайт не називає черги).
+const addressQueue = 'ADDR';
+
+String queueShort(String key) =>
+    key == addressQueue ? tr('за адресою') : key.replaceFirst('GPV', '');
 
 /// Сортування GPV1.1, GPV1.2, GPV2.1 ... GPV10.1 за числами, а не рядком.
 int compareQueues(String a, String b) {

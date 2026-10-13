@@ -49,7 +49,9 @@ RegionalProvider? regionalProvider(String oblastId) => switch (oblastId) {
       'zaporizhzhia' => _Zaporizhzhia(),
       'zakarpattia' => _Zakarpattia(),
       'chernihiv' => _Chernihiv(),
-      'vinnytsia' || 'kirovohrad' || 'kherson' => _NewsFeed(oblastId),
+      'vinnytsia' => _Vinnytsia(),
+      'kirovohrad' => _Kirovohrad(),
+      'kherson' => _NewsFeed(oblastId),
       _ => null,
     };
 
@@ -1054,6 +1056,31 @@ class _Rivne extends RegionalProvider {
 /// Прикарпаттяобленерго: графік по черзі (JSON).
 class _IvanoFrankivsk extends RegionalProvider {
   @override
+  final AddressSource address = _FreeTextAddress((p) async {
+    final res = await Net.client.post(
+      Uri.parse('https://be-svitlo.oe.if.ua/schedule-by-search'),
+      headers: Net.headers({
+        'Origin': 'https://svitlo.oe.if.ua',
+        'Referer': 'https://svitlo.oe.if.ua/',
+      }),
+      body: {'accountNumber': '', 'userSearchChoice': 'pob', 'address': p.join(',')},
+    ).timeout(const Duration(seconds: 25));
+    // 204 — адреса не входить до жодної черги, 404 — не знайдено.
+    if (res.statusCode == 204) throw NotInQueueException();
+    if (res.statusCode == 404) throw Exception(tr('Адресу не знайдено. Перевірте назву або оберіть чергу вручну.'));
+    if (res.statusCode >= 400) throw Exception('HTTP ${res.statusCode}');
+    final j = jsonDecode(utf8.decode(res.bodyBytes)) as Map;
+    final cur = j['current'] as Map? ?? const {};
+    final possible = [for (final q in (cur['possibleQueues'] as List? ?? const [])) '$q'];
+    if (cur['hasQueue'] == 'many' && possible.isNotEmpty) {
+      throw Exception(tr('Адреса може належати до черг {0}. Оберіть свою вручну.', [possible.join(', ')]));
+    }
+    final q = '${cur['queue']}', sub = '${cur['subQueue']}';
+    if (q == '-1' || q == 'null') throw NotInQueueException();
+    return 'GPV$q.$sub';
+  });
+
+  @override
   Future<RegionSchedule> schedule(SavedAddress a) async {
     final q = queueShort(a.queue);
     final d = await Net.json(
@@ -1176,4 +1203,321 @@ class _NewsFeed extends RegionalProvider {
         await scheduleFromNews(await fetchNews(oblastId)),
         source: 'повідомлення обленерго',
       );
+}
+
+// ===========================================================================
+// Вінницяобленерго — сервіс disconnection.voe.com.ua (адреса → черга й графік)
+
+class _Vinnytsia extends RegionalProvider {
+  static const base = 'https://disconnection.voe.com.ua';
+
+  @override
+  final AddressSource address = _VinnytsiaAddress();
+
+  static String? _csrf;
+  static String _cookie = '';
+  static DateTime _sessionAt = DateTime(2000);
+
+  /// Сесія сайту: cookie і csrf-токен форми (живуть ~10 хв).
+  static Future<void> _session() async {
+    if (_csrf != null && DateTime.now().difference(_sessionAt).inMinutes < 10) return;
+    final res = await Net.client
+        .get(Uri.parse('$base/'), headers: Net.headers())
+        .timeout(const Duration(seconds: 25));
+    final html = utf8.decode(res.bodyBytes, allowMalformed: true);
+    _csrf = RegExp(r'name="csrf"\s+value="([^"]+)"').firstMatch(html)?[1];
+    final set = res.headers['set-cookie'] ?? '';
+    _cookie = RegExp(r'(?:^|,)\s*([A-Za-z0-9_]+=[^;,]*)')
+        .allMatches(set)
+        .map((m) => m[1]!)
+        .where((c) => !c.toLowerCase().startsWith('expires') && !c.toLowerCase().startsWith('path'))
+        .join('; ');
+    _sessionAt = DateTime.now();
+    if (_csrf == null) throw Exception('сайт Вінницяобленерго не відповідає');
+  }
+
+  static Map<String, String> get _ajax => {
+        'X-Requested-With': 'XMLHttpRequest',
+        if (_cookie.isNotEmpty) 'Cookie': _cookie,
+      };
+
+  static Future<List<AddressOption>> autocomplete(String type, String q, String ref) async {
+    await _session();
+    final url = '$base/api/autocomplete.php?type=$type'
+        '&q=${Uri.encodeQueryComponent(q)}&ref=${Uri.encodeQueryComponent(ref)}';
+    final j = await Net.json(url, headers: _ajax) as Map;
+    return [
+      for (final i in (j['items'] as List? ?? const []))
+        AddressOption('${i['id']}', '${i['label']}'),
+    ];
+  }
+
+  /// Відповідь пошуку для будинку: таблиці з чергою й годинами.
+  static Future<Map<String, dynamic>> search(List<AddressOption> path) async {
+    Future<Map<String, dynamic>> once() async {
+      await _session();
+      final body = await Net.post('$base/api/search.php', {
+        'csrf': _csrf!,
+        'type': 'address',
+        'value': path[2].id,
+        'city_id': path[0].id,
+        'city_label': path[0].label,
+        'street_id': path[1].id,
+        'street_label': path[1].label,
+        'house_id': path[2].id,
+        'house_label': path[2].label,
+        'website': '',
+        'selected_eic': '',
+      }, headers: _ajax);
+      return Map<String, dynamic>.from(jsonDecode(body) as Map);
+    }
+
+    var j = await once();
+    if (j['ok'] != true) {
+      // Протермінований токен — нова сесія й ще раз.
+      _csrf = null;
+      j = await once();
+    }
+    if (j['ok'] != true) throw Exception('${j['message'] ?? 'Вінницяобленерго не знайшов адресу'}');
+    return j;
+  }
+
+  /// Черга з відповіді: «Черга 3.2» у таблиці або в повідомленні.
+  static String? queueOf(Map<String, dynamic> j) {
+    for (final t in (j['tables'] as List? ?? const [])) {
+      final n = t['listnum'] ?? (t['message'] is Map ? t['message']['queue'] : null);
+      if (n == null) continue;
+      final q = queueFromText('$n') ?? (RegExp(r'^\d+$').hasMatch('$n') ? 'GPV$n' : null);
+      if (q != null) return q;
+    }
+    return null;
+  }
+
+  @override
+  Future<RegionSchedule> schedule(SavedAddress a) async {
+    if (a.path.length < 3) throw Exception('немає адреси');
+    final j = await search(a.path);
+    final byDay = <int, Map<String, List<Span>>>{};
+    for (final t in (j['tables'] as List? ?? const [])) {
+      for (final row in (t['rows'] as List? ?? const [])) {
+        final day = findKyivDate('${row['date']}');
+        if (day == null) continue;
+        final spans = <Span>[];
+        for (final cell in (row['cells'] as List? ?? const [])) {
+          final hour = int.tryParse('${cell['hour']}'.split('-').first) ?? 0;
+          for (final seg in (cell['segments'] as List? ?? const [])) {
+            final start = (seg['start'] as num?)?.toDouble() ?? 0;
+            final size = (seg['size'] as num?)?.toDouble() ?? 1;
+            // start/size — частка години (0…1) або хвилини.
+            final fraction = start <= 1 && size <= 1;
+            final from = hour * 60 + (fraction ? start * 60 : start).round();
+            final to = from + (fraction ? size * 60 : size).round();
+            final type = '${seg['type']} ${seg['label']}'.toLowerCase();
+            final maybe = type.contains('можлив') || type.contains('possib') || type.contains('l1');
+            spans.add(Span(from, to, maybe ? Power.maybe : Power.off));
+          }
+        }
+        (byDay[day] ??= {})[a.queue] = spans;
+      }
+    }
+    return scheduleFromSpans(byDay, source: 'disconnection.voe.com.ua');
+  }
+
+  @override
+  Future<String?> notice(SavedAddress a) async {
+    if (a.path.length < 3) return null;
+    final j = await search(a.path);
+    for (final t in (j['tables'] as List? ?? const [])) {
+      final m = t['message'];
+      if (m is Map && m['type'] != 3 && m['title'] != null) {
+        return [htmlToText('${m['title']}'), if (m['text'] != null) htmlToText('${m['text']}')].join('. ');
+      }
+    }
+    return null;
+  }
+}
+
+class _VinnytsiaAddress extends AddressSource {
+  @override
+  final levels = const [
+    AddressLevel('Населений пункт', 'Назва міста чи села', minQuery: 3),
+    AddressLevel('Вулиця', 'Назва вулиці', minQuery: 3),
+    houseLevel,
+  ];
+
+  final _houses = <String, List<AddressOption>>{};
+
+  @override
+  Future<List<AddressOption>> options(int level, List<AddressOption> c, String q) async {
+    switch (level) {
+      case 0:
+        return smartSearch(q, (v) => _Vinnytsia.autocomplete('city', v, ''));
+      case 1:
+        return smartSearch(q, (v) => _Vinnytsia.autocomplete('street', v, c[0].id));
+      default:
+        // Будинки: сайт віддає за першою цифрою, збираємо всі 1…9.
+        final all = _houses[c[1].id] ??= await () async {
+          final out = <String, AddressOption>{};
+          for (final d in ['1', '2', '3', '4', '5', '6', '7', '8', '9']) {
+            for (final o in await _Vinnytsia.autocomplete('house', d, c[1].id)) {
+              out[o.id] = o;
+            }
+          }
+          return out.values.toList();
+        }();
+        return filterHouses(all, q);
+    }
+  }
+
+  /// Черга: сайт показує її, коли графік застосовують. Поки відключень
+  /// немає — графік усе одно прив'язаний до будинку («за адресою»).
+  @override
+  Future<String?> queue(List<AddressOption> c) async =>
+      _Vinnytsia.queueOf(await _Vinnytsia.search(c)) ?? addressQueue;
+}
+
+/// Cookie з відповіді (для сайтів, що тримають сесію).
+String _cookiesOf(String setCookie) => RegExp(r'(?:^|,)\s*([A-Za-z0-9_\-]+=[^;,]*)')
+    .allMatches(setCookie)
+    .map((m) => m[1]!)
+    .where((c) {
+      final k = c.toLowerCase();
+      return !k.startsWith('expires') && !k.startsWith('path') && !k.startsWith('domain') &&
+          !k.startsWith('max-age') && !k.startsWith('samesite');
+    })
+    .join('; ');
+
+// ===========================================================================
+// Кіровоградобленерго — kiroe.com.ua/electricity-blackout (JSON за адресою)
+
+class _Kirovohrad extends RegionalProvider {
+  static const base = 'https://kiroe.com.ua/electricity-blackout';
+
+  @override
+  final AddressSource address = _KirovohradAddress();
+
+  static String? _token;
+  static String _cookie = '';
+  static String _page = '';
+  static DateTime _at = DateTime(2000);
+
+  static Future<void> _session() async {
+    if (_token != null && DateTime.now().difference(_at).inMinutes < 10) return;
+    final res = await Net.client
+        .get(Uri.parse(base), headers: Net.headers())
+        .timeout(const Duration(seconds: 25));
+    _page = utf8.decode(res.bodyBytes, allowMalformed: true);
+    _token = RegExp(r'ajaxToken:\s*"([^"]+)"').firstMatch(_page)?[1];
+    _cookie = _cookiesOf(res.headers['set-cookie'] ?? '');
+    _at = DateTime.now();
+    if (_token == null) throw Exception('сайт Кіровоградобленерго не відповідає');
+  }
+
+  static Future<dynamic> api(String endpoint) async {
+    await _session();
+    final body = await Net.post('$base$endpoint?t=${DateTime.now().millisecondsSinceEpoch}',
+        {'ajax': '1', 'token': _token!},
+        headers: {
+          'X-Requested-With': 'XMLHttpRequest',
+          'Referer': base,
+          'Origin': 'https://kiroe.com.ua',
+          if (_cookie.isNotEmpty) 'Cookie': _cookie,
+        });
+    final j = jsonDecode(body) as Map;
+    return j['data'];
+  }
+
+  /// Громади (ОТГ) зі сторінки.
+  static Future<List<AddressOption>> offices() async {
+    await _session();
+    final sel = RegExp(r'<select[^>]*id="fn_office"[\s\S]*?</select>').firstMatch(_page)?[0] ?? '';
+    return [
+      for (final m in RegExp(r'<option[^>]*value="(\d+)"[^>]*>([^<]+)</option>').allMatches(sel))
+        AddressOption(m[1]!, htmlToText(m[2]!).trim()),
+    ];
+  }
+
+  @override
+  Future<RegionSchedule> schedule(SavedAddress a) async {
+    final data = await api('/actual-gpv-graphs');
+    final byDay = <int, Map<String, List<Span>>>{};
+    if (data is Map) {
+      data.forEach((group, g) {
+        if (g is! Map || g['times'] is! Map) return;
+        final q = queueFromText('$group') ?? 'GPV$group';
+        final day = findKyivDate('${g['date'] ?? ''}') ?? kyivToday();
+        final spans = <Span>[];
+        (g['times'] as Map).forEach((t, v) {
+          final from = parseHm('$t');
+          if (from == null) return;
+          // «1» — світла немає, «10» — перемикання (можливо), «0» — є.
+          if ('$v' == '1') spans.add(Span(from, from + 30));
+          if ('$v' == '10' || '$v' == '2') spans.add(Span(from, from + 30, Power.maybe));
+        });
+        (byDay[day] ??= {})[q] = spans;
+      });
+    }
+    return scheduleFromSpans(byDay, source: 'kiroe.com.ua');
+  }
+}
+
+class _KirovohradAddress extends _ListSource {
+  @override
+  final levels = const [
+    AddressLevel('Громада', 'Назва громади'),
+    cityLevel,
+    streetLevel,
+    houseLevel,
+  ];
+
+  @override
+  Future<List<AddressOption>> load(int level, List<AddressOption> c) async {
+    List<Map> rows(dynamic d) => [for (final r in (d as List? ?? const [])) r as Map];
+    switch (level) {
+      case 0:
+        return _Kirovohrad.offices();
+      case 1:
+        return [
+          for (final r in rows(await _Kirovohrad.api('/city/${c[0].id}')))
+            AddressOption('${r['CityId']}', '${r['CityType'] ?? ''} ${r['CityName']}'.trim()),
+        ];
+      case 2:
+        return [
+          for (final r in rows(await _Kirovohrad.api('/street/${c[1].id}')))
+            AddressOption('${r['StreetId']}', '${r['StreetType'] ?? ''} ${r['StreetName']}'.trim()),
+        ];
+      default:
+        return [
+          for (final r in rows(await _Kirovohrad.api('/house/${c[2].id}')))
+            AddressOption('${r['HouseId']}', '${r['HouseName']}', {
+              'queue': '${r['chergGpv'] ?? ''}'.trim().isEmpty
+                  ? 'NONE'
+                  : (queueFromText('${r['chergGpv']}') ?? 'GPV${r['chergGpv']}'),
+            }),
+        ];
+    }
+  }
+}
+
+/// Пошук черги за адресою, введеною текстом (сайт без підказок):
+/// місто, вулиця, будинок — і запит черги.
+class _FreeTextAddress extends AddressSource {
+  _FreeTextAddress(this.lookup);
+  final Future<String?> Function(List<String> parts) lookup;
+
+  @override
+  final levels = const [
+    AddressLevel('Населений пункт', 'Назва без «м.» чи «с.»', minQuery: 2, freeText: true),
+    AddressLevel('Вулиця', 'Назва без «вул.»', minQuery: 2, freeText: true),
+    AddressLevel('Будинок', 'Номер будинку', minQuery: 1, freeText: true),
+  ];
+
+  @override
+  Future<List<AddressOption>> options(int level, List<AddressOption> c, String q) async {
+    final v = q.trim();
+    return v.isEmpty ? const [] : [AddressOption(v, v)];
+  }
+
+  @override
+  Future<String?> queue(List<AddressOption> c) => lookup([for (final o in c) o.label]);
 }

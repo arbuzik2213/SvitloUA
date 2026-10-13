@@ -1,0 +1,4 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Значки сповіщень беруться за назвою — не даємо R8 їх викинути. -->
+<resources xmlns:tools="http://schemas.android.com/tools"
+    tools:keep="@drawable/ic_stat_bolt,@drawable/ic_stat_bulb" />

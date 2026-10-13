@@ -37,11 +37,24 @@ class WidgetRenderer(
 
   private class Iv(val start: Long, val end: Long, val power: Int)
 
-  private val iv: List<Iv> = buildList {
-    val a = d?.optJSONArray("iv") ?: return@buildList
+  private fun parseIv(a: org.json.JSONArray?): List<Iv> = buildList {
+    if (a == null) return@buildList
     for (i in 0 until a.length()) {
       val x = a.getJSONArray(i)
       add(Iv(x.getLong(0), x.getLong(1), x.getInt(2)))
+    }
+  }
+
+  private val iv: List<Iv> = parseIv(d?.optJSONArray("iv"))
+
+  /** Усі збережені місця (якщо їх кілька — віджет показує список). */
+  private class PlaceRow(val name: String, val queue: String, val iv: List<Iv>, val empty: Boolean)
+
+  private val places: List<PlaceRow> = buildList {
+    val a = d?.optJSONArray("places") ?: return@buildList
+    for (i in 0 until a.length()) {
+      val o = a.getJSONObject(i)
+      add(PlaceRow(o.optString("name"), o.optString("queue"), parseIv(o.optJSONArray("iv")), o.optBoolean("empty")))
     }
   }
 
@@ -186,6 +199,7 @@ class WidgetRenderer(
     val pad = dp(if (wDp < 170) 14f else 18f)
     val area = RectF(pad, pad, w - pad, h - pad)
     when {
+      places.size > 1 && wDp >= 200 -> drawList(cv, area)
       hDp >= 250 && wDp >= 250 -> drawLarge(cv, area)
       wDp < 200 -> drawSmall(cv, area)
       else -> drawMedium(cv, area)
@@ -309,6 +323,92 @@ class WidgetRenderer(
       }
     } else if (next.isEmpty() && d?.optBoolean("empty") != true && iv.isNotEmpty() && room > dp(24f)) {
       fitText(cv, s("clear"), body(14f, muted), a.left, y, a.width(), 10f)
+    }
+  }
+
+  /** Кілька місць: кожне — назва, стан, до котрої, і смужка на 12 год. */
+  private fun drawList(cv: Canvas, a: RectF) {
+    val n = places.size
+    val minRow = dp(46f)
+    val gap = dp(10f)
+    val fit = max(1, min(n, ((a.height() + gap) / (minRow + gap)).toInt()))
+    val rowH = (a.height() - gap * (fit - 1)) / fit
+    val from = now - now % 3600
+    val p = Paint(Paint.ANTI_ALIAS_FLAG)
+    for (k in 0 until fit) {
+      val pl = places[k]
+      val top = a.top + k * (rowH + gap)
+      val c0 = pl.iv.firstOrNull { it.start <= now && now < it.end }
+      var end = c0?.end
+      if (c0 != null) for (x in pl.iv) if (x.power == c0.power && x.start == end) end = x.end
+      val known = end != null && !(end >= (pl.iv.lastOrNull()?.end ?: 0) && end - now > 86400)
+      val status = when {
+        c0 == null -> if (pl.empty) s("on") else "—"
+        c0.power == 0 -> s("on")
+        c0.power == 1 -> s("off")
+        else -> s("maybe")
+      }
+      val sub = when {
+        c0 == null || !known -> ""
+        c0.power == 0 -> s("next", time(end!!))
+        c0.power == 1 -> s("back", time(end!!))
+        else -> s("until", time(end!!))
+      }
+      // Крапка стану.
+      val dot = dp(8f)
+      val nameP = body(13.5f, ink, 600)
+      val cy = top - nameP.ascent() / 2 + dp(2f)
+      p.style = Paint.Style.FILL
+      when {
+        c0?.power == 1 -> {
+          p.style = Paint.Style.STROKE; p.strokeWidth = dp(1.8f); p.color = ink
+          cv.drawCircle(a.left + dot / 2, cy, dot / 2 - dp(0.9f), p)
+          p.style = Paint.Style.FILL
+        }
+        c0 == null && !pl.empty -> { p.color = line; cv.drawCircle(a.left + dot / 2, cy, dot / 2, p) }
+        else -> { p.color = barOn; cv.drawCircle(a.left + dot / 2, cy, dot / 2, p) }
+      }
+      // Праворуч — стан і час; ліворуч — назва й черга.
+      val stP = display(12.5f, if (c0?.power == 1 || colorful) ink else barOn)
+      val right = if (sub.isEmpty()) status else "$status · $sub"
+      val rightW = min(stP.measureText(right), a.width() * 0.6f)
+      val rightTxt = TextUtils.ellipsize(right, stP, rightW, TextUtils.TruncateAt.END).toString()
+      cv.drawText(rightTxt, a.right - stP.measureText(rightTxt), top - nameP.ascent(), stP)
+      val nameX = a.left + dot + dp(8f)
+      val nameW = a.right - rightW - dp(10f) - nameX
+      val title = if (pl.queue.isEmpty()) pl.name else "${pl.name}  ${pl.queue}"
+      cv.drawText(TextUtils.ellipsize(title, nameP, nameW, TextUtils.TruncateAt.END).toString(), nameX, top - nameP.ascent(), nameP)
+      // Смужка на 12 год.
+      val barH = min(dp(12f), rowH - (nameP.descent() - nameP.ascent()) - dp(8f))
+      if (barH > dp(4f)) {
+        val bt = top + rowH - barH
+        drawStripFor(cv, RectF(a.left, bt, a.right, bt + barH), pl.iv, from, 12 * 3600, 24, true)
+      }
+    }
+    if (fit < n) {
+      val more = "+${n - fit}"
+      val mp = body(11f, muted, 600)
+      cv.drawText(more, a.right - mp.measureText(more), a.bottom + dp(10f), mp)
+    }
+  }
+
+  private fun drawStripFor(cv: Canvas, r: RectF, list: List<Iv>, from: Long, span: Int, slots: Int, marker: Boolean) {
+    val p = Paint(Paint.ANTI_ALIAS_FLAG)
+    val gap = dp(2f)
+    val sw = (r.width() - gap * (slots - 1)) / slots
+    val step = span / slots
+    val rad = min(dp(3f), sw / 2)
+    for (i in 0 until slots) {
+      val mid = from + i.toLong() * step + step / 2
+      val x = list.firstOrNull { it.start <= mid && mid < it.end }
+      p.color = when (x?.power) { 0 -> barOn; 1 -> barOff; 2 -> barMaybe; else -> line }
+      val l = r.left + i * (sw + gap)
+      cv.drawRoundRect(RectF(l, r.top, l + sw, r.bottom), rad, rad, p)
+    }
+    if (marker && now in from until from + span) {
+      val nx = r.left + r.width() * (now - from).toFloat() / span
+      p.color = ink
+      cv.drawRoundRect(RectF(nx - dp(1.5f), r.top - dp(2f), nx + dp(1.5f), r.bottom + dp(2f)), dp(1.5f), dp(1.5f), p)
     }
   }
 

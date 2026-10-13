@@ -367,6 +367,12 @@ class SettingsScreen extends StatelessWidget {
                       onChanged: s.setRemindBack,
                     ),
                   ),
+                  row(
+                    tr('Показати приклад'),
+                    subtitle: tr('Так виглядатиме нагадування'),
+                    trailing: Icon(CupertinoIcons.bell, size: 18, color: p.muted),
+                    onTap: Reminders.instance.showSample,
+                  ),
                 ],
               ]),
               section(tr('Графік'), [

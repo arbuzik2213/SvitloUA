@@ -87,7 +87,7 @@ class Oblast {
   /// Графік прив'язаний до адреси (без неї його не отримати) — тут
   /// черги самої по собі мало: Тернопіль, Волинь, Хмельниччина.
   bool get requiresAddress =>
-      const {'ternopil', 'volyn', 'khmelnytskyi'}.contains(id);
+      const {'ternopil', 'volyn', 'khmelnytskyi', 'vinnytsia'}.contains(id);
 
   /// Черги для простого вибору номера.
   List<String> get queueList {
@@ -132,13 +132,7 @@ const oblasts = <Oblast>[
     name: 'Вінницька',
     company: 'Вінницяобленерго',
     kind: RegionKind.native,
-    addressSearch: false,
-    webUrl: 'https://www.voe.com.ua/news',
-    queueHelpUrl:
-        'https://www.voe.com.ua/sites/default/files/2026-09/gpv-2026-2027-na-sayt.pdf',
-    note:
-        'Вінницяобленерго публікує погодинний графік лише в закритому каналі й '
-        'Viber-боті. Застосунок стежить за повідомленнями на їхньому сайті.',
+    webUrl: 'https://disconnection.voe.com.ua/',
   ),
   Oblast(
     id: 'volyn',
@@ -199,7 +193,6 @@ const oblasts = <Oblast>[
     name: 'Івано-Франківська',
     company: 'Прикарпаттяобленерго',
     kind: RegionKind.native,
-    addressSearch: false,
     webUrl: 'https://svitlo.oe.if.ua',
     queueHelpUrl: 'https://svitlo.oe.if.ua',
     note:
@@ -219,11 +212,7 @@ const oblasts = <Oblast>[
     name: 'Кіровоградська',
     company: 'Кіровоградобленерго',
     kind: RegionKind.native,
-    addressSearch: false,
-    webUrl: 'https://kiroe.com.ua/warning',
-    note:
-        'Кіровоградобленерго повідомляє про графіки в розділі «Попередження» — '
-        'застосунок стежить за ним.',
+    webUrl: 'https://kiroe.com.ua/electricity-blackout',
   ),
   Oblast(
     id: 'lviv',
