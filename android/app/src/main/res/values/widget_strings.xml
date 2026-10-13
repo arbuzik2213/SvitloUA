@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="widget_description">Чи є світло зараз і графік</string>
+    <string name="widget_description_small">Стан і час наступної зміни</string>
+    <string name="widget_description_large">Сьогодні, завтра й наступні відключення</string>
+</resources>

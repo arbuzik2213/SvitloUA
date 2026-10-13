@@ -1,51 +1,12 @@
 <?xml version="1.0" encoding="utf-8"?>
-<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
-    android:id="@+id/widget_root"
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:layout_width="match_parent"
-    android:layout_height="match_parent"
-    android:background="@drawable/svitlo_widget_bg"
-    android:orientation="vertical"
-    android:padding="16dp">
+    android:layout_height="match_parent">
 
-    <TextView
-        android:id="@+id/widget_title"
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:ellipsize="end"
-        android:maxLines="1"
-        android:textAllCaps="true"
-        android:textColor="@color/widget_muted"
-        android:textSize="11sp" />
-
-    <TextView
-        android:id="@+id/widget_status"
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:layout_marginTop="4dp"
-        android:ellipsize="end"
-        android:fontFamily="sans-serif-medium"
-        android:maxLines="1"
-        android:textColor="@color/widget_ink"
-        android:textSize="24sp" />
-
-    <TextView
-        android:id="@+id/widget_sub"
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:ellipsize="end"
-        android:maxLines="2"
-        android:textColor="@color/widget_muted"
-        android:textSize="13sp" />
-
-    <!-- Віджети дозволяють лише окремі класи (простий View — ні). -->
-    <FrameLayout
-        android:layout_width="match_parent"
-        android:layout_height="0dp"
-        android:layout_weight="1" />
-
+    <!-- Увесь віджет — одна картинка (WidgetRenderer). -->
     <ImageView
-        android:id="@+id/widget_strip"
+        android:id="@+id/widget_image"
         android:layout_width="match_parent"
-        android:layout_height="16dp"
-        android:scaleType="fitXY" />
-</LinearLayout>
+        android:layout_height="match_parent"
+        android:scaleType="fitCenter" />
+</FrameLayout>

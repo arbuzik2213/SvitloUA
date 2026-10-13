@@ -153,6 +153,7 @@ class Settings extends ChangeNotifier {
   bool _remind = false;
   Set<int> _leads = {60, 30, 10, 0};
   bool _remindBack = false;
+  WidgetStyle _widgetStyle = WidgetStyle.solid;
 
   ThemeModeSetting get theme => _theme;
   Accent get accent => _accent;
@@ -173,6 +174,9 @@ class Settings extends ChangeNotifier {
   /// Також повідомляти, коли світло мають увімкнути.
   bool get remindBack => _remindBack;
 
+  /// Фон віджета на головному екрані.
+  WidgetStyle get widgetStyle => _widgetStyle;
+
   Future<void> load() async {
     final prefs = await SharedPreferences.getInstance();
     _theme = ThemeModeSetting.values
@@ -192,6 +196,10 @@ class Settings extends ChangeNotifier {
     final saved = prefs.getStringList('remind_leads');
     if (saved != null) _leads = saved.map(int.parse).toSet();
     _remindBack = prefs.getBool('remind_back') ?? false;
+    _widgetStyle = WidgetStyle.values
+            .where((w) => w.name == prefs.getString('widget_style'))
+            .firstOrNull ??
+        WidgetStyle.solid;
     notifyListeners();
   }
 
@@ -251,6 +259,12 @@ class Settings extends ChangeNotifier {
     await (await SharedPreferences.getInstance()).setBool('remind_back', v);
   }
 
+  Future<void> setWidgetStyle(WidgetStyle v) async {
+    _widgetStyle = v;
+    notifyListeners();
+    await (await SharedPreferences.getInstance()).setString('widget_style', v.name);
+  }
+
   /// Видаляє збережені графіки (кеш), але не список місць.
   Future<int> clearCache() async {
     final prefs = await SharedPreferences.getInstance();
@@ -264,3 +278,7 @@ class Settings extends ChangeNotifier {
 
 /// black — чорна тема для OLED.
 enum ThemeModeSetting { system, light, dark, black }
+
+/// Фон віджета: як тема застосунку, напівпрозорий або кольоровий
+/// (колір акценту, коли світло є, і темний, коли немає).
+enum WidgetStyle { solid, glass, color }

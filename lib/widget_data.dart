@@ -1,12 +1,14 @@
 import 'dart:convert';
 
 import 'package:flutter/foundation.dart';
+import 'package:flutter/painting.dart';
 import 'package:home_widget/home_widget.dart';
 
 import 'i18n.dart';
 import 'models.dart';
 import 'places.dart';
 import 'sources/common.dart';
+import 'theme.dart';
 
 /// Дані для віджета на головному екрані телефона.
 ///
@@ -18,6 +20,9 @@ class WidgetData {
   /// App Group для обміну даними з віджетом на iOS.
   static const appGroup = 'group.ua.svitlo.svitloUa';
   static const androidName = 'SvitloWidgetProvider';
+
+  /// Три розміри віджета на Android — окремі пункти у списку віджетів.
+  static const androidNames = [androidName, 'SvitloWidgetSmall', 'SvitloWidgetLarge'];
   static const iOSName = 'SvitloWidget';
 
   static bool get supported =>
@@ -27,7 +32,12 @@ class WidgetData {
 
   /// JSON для віджета: перше місце зі списку.
   @visibleForTesting
-  static Map<String, dynamic>? build(List<(Place, RegionSchedule)> items, {int? now, String accentHex = '#F2B705'}) {
+  static Map<String, dynamic>? build(
+    List<(Place, RegionSchedule)> items, {
+    int? now,
+    String accentHex = '#F2B705',
+    Map<String, dynamic> look = const {},
+  }) {
     if (items.isEmpty) return null;
     final (place, s) = items.first;
     final q = place.address?.queue;
@@ -52,6 +62,8 @@ class WidgetData {
       'iv': iv,
       // Колір «світло є» з теми застосунку.
       'accent': accentHex,
+      // Тема застосунку: режим, стиль фону й обидві палітри.
+      ...look,
       // Порожній графік — відключень не заплановано (а не «невідомо»).
       'empty': s.days.isEmpty || !known,
       't': {
@@ -64,6 +76,11 @@ class WidgetData {
         'none': tr('відключень не заплановано'),
         'unknown': tr('графік на зараз не опубліковано'),
         'queue': tr('черга {0}'),
+        'today': tr('Сьогодні'),
+        'tomorrow': tr('Завтра'),
+        'upcoming': tr('Наступні відключення'),
+        'clear': tr('без відключень'),
+        'updated': tr('Оновлено {0}'),
       },
     };
   }
@@ -71,12 +88,17 @@ class WidgetData {
   static Future<void> update(List<(Place, RegionSchedule)> items) async {
     if (!supported) return;
     try {
-      final a = Settings.instance.accent.day;
-      final hex = '#${a.toARGB32().toRadixString(16).padLeft(8, '0').substring(2).toUpperCase()}';
-      final data = build(items, accentHex: hex);
+      final st = Settings.instance;
+      final data = build(items, accentHex: _hex(st.accent.day), look: look(st));
       await HomeWidget.setAppGroupId(appGroup);
       await HomeWidget.saveWidgetData<String>('svitlo', data == null ? null : jsonEncode(data));
-      await HomeWidget.updateWidget(androidName: androidName, iOSName: iOSName);
+      if (defaultTargetPlatform == TargetPlatform.android) {
+        for (final n in androidNames) {
+          await HomeWidget.updateWidget(androidName: n);
+        }
+      } else {
+        await HomeWidget.updateWidget(iOSName: iOSName);
+      }
       // Android: перемальовуємо віджет у моменти, коли змінюється стан.
       if (data != null && defaultTargetPlatform == TargetPlatform.android) {
         final now = DateTime.now();
@@ -86,10 +108,39 @@ class WidgetData {
               DateTime.fromMillisecondsSinceEpoch(t * 1000),
         }.where((t) => t.isAfter(now)).toList()
           ..sort();
-        await HomeWidget.scheduleWidgetUpdates(times.take(20).toList(), androidName: androidName);
+        for (final n in androidNames) {
+          await HomeWidget.scheduleWidgetUpdates(times.take(20).toList(), androidName: n);
+        }
       }
     } catch (e) {
       debugPrint('widget: $e');
     }
   }
+
+  static String _hex(Color c) =>
+      '#${c.toARGB32().toRadixString(16).padLeft(8, '0').substring(2).toUpperCase()}';
+
+  static Map<String, String> _palette(Palette p) => {
+        'bg': _hex(p.paper),
+        'surface': _hex(p.surface),
+        'ink': _hex(p.ink),
+        'muted': _hex(p.muted),
+        'line': _hex(p.line),
+        'on': _hex(p.light),
+        'off': _hex(p.dark),
+        'maybe': _hex(p.maybe),
+        'onAccent': _hex(p.onLight),
+      };
+
+  /// Вигляд віджета з налаштувань: system/light/dark + стиль фону + палітри.
+  static Map<String, dynamic> look(Settings st) => {
+        'mode': switch (st.theme) {
+          ThemeModeSetting.system => 'system',
+          ThemeModeSetting.light => 'light',
+          ThemeModeSetting.dark || ThemeModeSetting.black => 'dark',
+        },
+        'style': st.widgetStyle.name,
+        'day': _palette(Palette.dayFor(st.accent)),
+        'night': _palette(Palette.nightFor(st.accent, black: st.theme == ThemeModeSetting.black)),
+      };
 }

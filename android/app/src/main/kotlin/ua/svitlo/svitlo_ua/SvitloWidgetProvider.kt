@@ -3,27 +3,25 @@ package ua.svitlo.svitlo_ua
 import android.appwidget.AppWidgetManager
 import android.content.Context
 import android.content.SharedPreferences
-import android.graphics.Bitmap
-import android.graphics.Canvas
-import android.graphics.Color
-import android.graphics.Paint
-import android.graphics.RectF
-import android.view.View
+import android.content.res.Configuration
+import android.os.Bundle
 import android.widget.RemoteViews
 import es.antonborri.home_widget.HomeWidgetLaunchIntent
+import es.antonborri.home_widget.HomeWidgetPlugin
 import es.antonborri.home_widget.HomeWidgetProvider
 import org.json.JSONObject
-import java.time.Instant
-import java.time.ZoneId
-import java.time.format.DateTimeFormatter
 
 /**
- * Віджет «Світло»: стан зараз для першого місця і смужка на добу.
+ * Віджет «Світло». Малюється цілком однією картинкою (WidgetRenderer),
+ * тож виглядає як застосунок: ті самі шрифти, тема й колір.
  *
- * Дані готує застосунок (WidgetData у Dart) — інтервали на 48 год, тож
- * стан рахується тут на поточну хвилину, навіть без запуску застосунку.
+ * Три розміри — три пункти у списку віджетів; кожен ще й розтягується,
+ * і вигляд підлаштовується під фактичний розмір.
  */
-class SvitloWidgetProvider : HomeWidgetProvider() {
+open class SvitloWidgetProvider : HomeWidgetProvider() {
+
+  /** Розмір за замовчуванням (dp), поки лаунчер не повідомив справжній. */
+  open val defaultSize = Pair(250f, 120f)
 
   override fun onUpdate(
       context: Context,
@@ -31,141 +29,57 @@ class SvitloWidgetProvider : HomeWidgetProvider() {
       appWidgetIds: IntArray,
       widgetData: SharedPreferences,
   ) {
-    val raw = widgetData.getString("svitlo", null)
+    for (id in appWidgetIds) draw(context, appWidgetManager, id, widgetData)
+  }
+
+  override fun onAppWidgetOptionsChanged(
+      context: Context,
+      appWidgetManager: AppWidgetManager,
+      appWidgetId: Int,
+      newOptions: Bundle,
+  ) {
+    super.onAppWidgetOptionsChanged(context, appWidgetManager, appWidgetId, newOptions)
+    draw(context, appWidgetManager, appWidgetId, HomeWidgetPlugin.getData(context))
+  }
+
+  private fun draw(context: Context, manager: AppWidgetManager, id: Int, prefs: SharedPreferences) {
+    val raw = prefs.getString("svitlo", null)
     val data = try { raw?.let { JSONObject(it) } } catch (_: Exception) { null }
-    for (id in appWidgetIds) {
-      val views = RemoteViews(context.packageName, R.layout.svitlo_widget)
-      views.setOnClickPendingIntent(
-          R.id.widget_root,
-          HomeWidgetLaunchIntent.getActivity(context, MainActivity::class.java),
-      )
-      if (data == null) {
-        views.setTextViewText(R.id.widget_title, "Світло")
-        views.setTextViewText(R.id.widget_status, "—")
-        views.setTextViewText(R.id.widget_sub, "Відкрийте застосунок і додайте адресу")
-        views.setViewVisibility(R.id.widget_strip, View.GONE)
-      } else {
-        try {
-          fill(context, views, data)
-        } catch (_: Exception) {
-          views.setTextViewText(R.id.widget_status, "—")
-        }
-      }
-      appWidgetManager.updateAppWidget(id, views)
+    val (w, h) = sizeOf(context, manager, id)
+    val views = RemoteViews(context.packageName, R.layout.svitlo_widget)
+    try {
+      val r = WidgetRenderer(context, data, w, h)
+      views.setImageViewBitmap(R.id.widget_image, r.render())
+      views.setContentDescription(R.id.widget_image, r.description)
+    } catch (_: Throwable) {
+      // Не малюємо нічого дивного — лаунчер покаже попередній стан.
+      return
     }
-  }
-
-  private fun fill(context: Context, views: RemoteViews, d: JSONObject) {
-    val t = d.optJSONObject("t") ?: JSONObject()
-    fun s(key: String, arg: String? = null): String {
-      val v = t.optString(key, key)
-      return if (arg == null) v else v.replace("{0}", arg)
-    }
-
-    val now = System.currentTimeMillis() / 1000
-    val zone = ZoneId.of("Europe/Kyiv")
-    val hm = DateTimeFormatter.ofPattern("HH:mm").withZone(zone)
-    fun time(sec: Long) = hm.format(Instant.ofEpochSecond(sec))
-
-    val queue = d.optString("queue")
-    val name = d.optString("name")
-    views.setTextViewText(
-        R.id.widget_title,
-        if (queue.isEmpty()) name else "$name · ${s("queue", queue)}",
+    views.setOnClickPendingIntent(
+        R.id.widget_image,
+        HomeWidgetLaunchIntent.getActivity(context, MainActivity::class.java),
     )
-
-    // Інтервали: [початок, кінець, стан] — стан 0 є, 1 немає, 2 можливо.
-    val iv = d.optJSONArray("iv")
-    val list = ArrayList<LongArray>()
-    if (iv != null) {
-      for (i in 0 until iv.length()) {
-        val a = iv.getJSONArray(i)
-        list.add(longArrayOf(a.getLong(0), a.getLong(1), a.getLong(2)))
-      }
-    }
-    val cur = list.firstOrNull { it[0] <= now && now < it[1] }
-    val accent = try { Color.parseColor(d.optString("accent", "#F2B705")) } catch (_: Exception) { Color.YELLOW }
-
-    when {
-      cur == null && d.optBoolean("empty") -> {
-        views.setTextViewText(R.id.widget_status, s("on"))
-        views.setTextViewText(R.id.widget_sub, s("none"))
-      }
-      cur == null -> {
-        views.setTextViewText(R.id.widget_status, "—")
-        views.setTextViewText(R.id.widget_sub, s("unknown"))
-      }
-      else -> {
-        val power = cur[2].toInt()
-        // Кінець поточного стану: склеюємо сусідні інтервали з тим самим станом.
-        var end = cur[1]
-        for (x in list) if (x[2] == cur[2] && x[0] == end) end = x[1]
-        val endTxt = if (end >= list.last()[1] && end - now > 86400) "" else time(end)
-        views.setTextViewText(
-            R.id.widget_status,
-            when (power) { 0 -> s("on"); 1 -> s("off"); else -> s("maybe") },
-        )
-        views.setTextViewText(
-            R.id.widget_sub,
-            when {
-              endTxt.isEmpty() -> ""
-              power == 0 -> s("next", endTxt)
-              power == 1 -> s("back", endTxt)
-              else -> s("until", endTxt)
-            },
-        )
-      }
-    }
-    views.setTextColor(
-        R.id.widget_status,
-        if (cur != null && cur[2] == 1L) context.getColor(R.color.widget_ink) else accent,
-    )
-
-    if (list.isEmpty()) {
-      views.setViewVisibility(R.id.widget_strip, View.GONE)
-    } else {
-      views.setViewVisibility(R.id.widget_strip, View.VISIBLE)
-      views.setImageViewBitmap(R.id.widget_strip, strip(context, list, now, accent))
-    }
+    manager.updateAppWidget(id, views)
   }
 
-  /** Смужка на 24 год від початку поточної години. */
-  private fun strip(context: Context, list: List<LongArray>, now: Long, accent: Int): Bitmap {
-    val w = 720
-    val h = 56
-    val bmp = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888)
-    val c = Canvas(bmp)
-    val from = now - now % 3600
-    val span = 24 * 3600L
-    val off = context.getColor(R.color.widget_off)
-    val p = Paint(Paint.ANTI_ALIAS_FLAG)
-    val barTop = 8f
-    val barBottom = h - 8f
-    val slots = 48
-    val gap = 3f
-    val slotW = (w - gap * (slots - 1)) / slots
-    for (i in 0 until slots) {
-      val mid = from + i * 1800L + 900
-      val x = list.firstOrNull { it[0] <= mid && mid < it[1] }
-      p.color = when (x?.get(2)?.toInt()) {
-        0 -> accent
-        1 -> off
-        2 -> blend(accent, off)
-        else -> context.getColor(R.color.widget_line)
-      }
-      val left = i * (slotW + gap)
-      c.drawRoundRect(RectF(left, barTop, left + slotW, barBottom), 4f, 4f, p)
-    }
-    // Мітка «зараз».
-    p.color = context.getColor(R.color.widget_ink)
-    val nx = ((now - from).toFloat() / span) * w
-    c.drawRoundRect(RectF(nx - 2.5f, 0f, nx + 2.5f, h.toFloat()), 2.5f, 2.5f, p)
-    return bmp
+  /** Фактичний розмір віджета в dp з урахуванням орієнтації. */
+  private fun sizeOf(context: Context, manager: AppWidgetManager, id: Int): Pair<Float, Float> {
+    val o = manager.getAppWidgetOptions(id)
+    val minW = o.getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_WIDTH)
+    val maxW = o.getInt(AppWidgetManager.OPTION_APPWIDGET_MAX_WIDTH)
+    val minH = o.getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_HEIGHT)
+    val maxH = o.getInt(AppWidgetManager.OPTION_APPWIDGET_MAX_HEIGHT)
+    val land = context.resources.configuration.orientation == Configuration.ORIENTATION_LANDSCAPE
+    val w = if (land) maxW else minW
+    val h = if (land) minH else maxH
+    return if (w <= 0 || h <= 0) defaultSize else Pair(w.toFloat(), h.toFloat())
   }
+}
 
-  private fun blend(a: Int, b: Int): Int = Color.rgb(
-      (Color.red(a) + Color.red(b)) / 2,
-      (Color.green(a) + Color.green(b)) / 2,
-      (Color.blue(a) + Color.blue(b)) / 2,
-  )
+class SvitloWidgetSmall : SvitloWidgetProvider() {
+  override val defaultSize = Pair(150f, 150f)
+}
+
+class SvitloWidgetLarge : SvitloWidgetProvider() {
+  override val defaultSize = Pair(300f, 300f)
 }

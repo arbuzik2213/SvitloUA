@@ -7,6 +7,7 @@ import '../app_icon.dart';
 import '../places.dart';
 import '../reminders.dart';
 import '../theme.dart';
+import '../widget_data.dart';
 import '../widgets/pressable.dart';
 import '../i18n.dart';
 
@@ -227,6 +228,41 @@ class SettingsScreen extends StatelessWidget {
                     ),
                   ),
               ]),
+              if (WidgetData.supported)
+                section(tr('Віджет'), [
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(12, 12, 12, 4),
+                    child: SizedBox(
+                      width: double.infinity,
+                      child: CupertinoSlidingSegmentedControl<WidgetStyle>(
+                        groupValue: s.widgetStyle,
+                        backgroundColor: p.line.withValues(alpha: 0.6),
+                        thumbColor: p.paper,
+                        children: {
+                          for (final (w, t) in [
+                            (WidgetStyle.solid, tr('Як тема')),
+                            (WidgetStyle.glass, tr('Прозорий')),
+                            (WidgetStyle.color, tr('Кольоровий')),
+                          ])
+                            w: Padding(
+                              padding: const EdgeInsets.symmetric(vertical: 8),
+                              child: Text(t, style: body(14, weight: FontWeight.w500, color: p.ink)),
+                            ),
+                        },
+                        onValueChanged: (v) {
+                          if (v != null) s.setWidgetStyle(v);
+                        },
+                      ),
+                    ),
+                  ),
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(16, 8, 16, 14),
+                    child: Text(
+                      tr('Віджет бере тему й колір застосунку. Додайте його на головний екран: утримуйте палець на порожньому місці → Віджети → Світло. Є три розміри.'),
+                      style: body(12.5, color: p.muted, height: 1.4),
+                    ),
+                  ),
+                ]),
               section(tr('Мова'), [
                 for (final (l, name) in [
                   (null, tr('Як у системі')),

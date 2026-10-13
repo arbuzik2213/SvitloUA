@@ -494,4 +494,16 @@ const translations = <String, List<String>>{
     'Czernihowobłenergo publikuje harmonogram jako obrazek — aplikacja odczytuje go w telefonie. Grupę sprawdzisz po numerze konta na ich stronie.',
     'Chernihivoblenergo veröffentlicht den Plan als Bild – die App liest es auf Ihrem Telefon. Ihre Gruppe finden Sie über die Kundennummer auf deren Website.',
   ],
+  'Наступні відключення': ['Next outages', 'Próximos cortes', 'Następne wyłączenia', 'Nächste Abschaltungen'],
+  'Віджет': ['Widget', 'Widget', 'Widżet', 'Widget'],
+  'Фон': ['Background', 'Fondo', 'Tło', 'Hintergrund'],
+  'Як тема': ['Theme', 'Tema', 'Motyw', 'Design'],
+  'Прозорий': ['Glass', 'Cristal', 'Szkło', 'Glas'],
+  'Кольоровий': ['Color', 'Color', 'Kolor', 'Farbe'],
+  'Віджет бере тему й колір застосунку. Додайте його на головний екран: утримуйте палець на порожньому місці → Віджети → Світло. Є три розміри.': [
+    'The widget uses the app theme and color. Add it to the home screen: long-press an empty spot → Widgets → Svitlo. Three sizes available.',
+    'El widget usa el tema y el color de la app. Añádelo a la pantalla de inicio: mantén pulsado un espacio vacío → Widgets → Svitlo. Hay tres tamaños.',
+    'Widżet używa motywu i koloru aplikacji. Dodaj go na ekran główny: przytrzymaj puste miejsce → Widżety → Svitlo. Są trzy rozmiary.',
+    'Das Widget nutzt Design und Farbe der App. Zum Startbildschirm hinzufügen: leere Stelle gedrückt halten → Widgets → Svitlo. Drei Größen verfügbar.',
+  ],
 };
