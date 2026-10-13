@@ -104,7 +104,8 @@ void main() {
   });
 
   test('черга з тексту обленерго', () {
-    expect(queueFromText('Графік погодинних відключень - 3 черга 1 підчерга'), 'GPV3.1');
+    expect(queueFromText('Графік погодинних відключень - 3 черга 1 підчерга'),
+        'GPV3.1');
     expect(queueFromText('ваша адреса відноситься до підчерги: 6.1'), 'GPV6.1');
     expect(queueFromText('в чергу не включено'), isNull);
   });
@@ -121,9 +122,12 @@ void main() {
 
   test('кеш графіка туди й назад', () {
     final s = scheduleFromSpans({
-      kyivToday(): {'GPV1.1': [const Span(60, 120)]},
+      kyivToday(): {
+        'GPV1.1': [const Span(60, 120)]
+      },
     }, source: 'test');
     final back = RegionSchedule.fromJson(s.toJson());
-    expect(back.days.values.first['GPV1.1']!.slots, s.days.values.first['GPV1.1']!.slots);
+    expect(back.days.values.first['GPV1.1']!.slots,
+        s.days.values.first['GPV1.1']!.slots);
   });
 }

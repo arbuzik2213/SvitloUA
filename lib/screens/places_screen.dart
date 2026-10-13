@@ -22,7 +22,8 @@ const _nameSuggestions = ['Дім', 'Робота', 'Батьки', 'Дача', 
 Future<String?> askPlaceName(BuildContext context, {String? initial}) {
   final used = PlaceStore.instance.places.map((p) => p.name).toSet();
   final suggestion = initial ??
-      _nameSuggestions.firstWhere((n) => !used.contains(n), orElse: () => 'Графік ${used.length + 1}');
+      _nameSuggestions.firstWhere((n) => !used.contains(n),
+          orElse: () => 'Графік ${used.length + 1}');
   final controller = TextEditingController(text: suggestion)
     ..selection = TextSelection(baseOffset: 0, extentOffset: suggestion.length);
   return showCupertinoDialog<String>(
@@ -35,11 +36,13 @@ Future<String?> askPlaceName(BuildContext context, {String? initial}) {
           controller: controller,
           autofocus: true,
           placeholder: 'Наприклад, Дім',
-          onSubmitted: (v) => Navigator.pop(c, v.trim().isEmpty ? suggestion : v.trim()),
+          onSubmitted: (v) =>
+              Navigator.pop(c, v.trim().isEmpty ? suggestion : v.trim()),
         ),
       ),
       actions: [
-        CupertinoDialogAction(child: const Text('Скасувати'), onPressed: () => Navigator.pop(c)),
+        CupertinoDialogAction(
+            child: const Text('Скасувати'), onPressed: () => Navigator.pop(c)),
         CupertinoDialogAction(
           isDefaultAction: true,
           child: const Text('Зберегти'),
@@ -61,7 +64,8 @@ class PlacesScreen extends StatefulWidget {
   State<PlacesScreen> createState() => _PlacesScreenState();
 }
 
-class _PlacesScreenState extends State<PlacesScreen> with WidgetsBindingObserver {
+class _PlacesScreenState extends State<PlacesScreen>
+    with WidgetsBindingObserver {
   final _store = PlaceStore.instance;
 
   /// Зміна ключа змушує картки перезавантажити графіки.
@@ -97,7 +101,8 @@ class _PlacesScreenState extends State<PlacesScreen> with WidgetsBindingObserver
     WidgetsBinding.instance.addObserver(this);
     // Увімкнули/вимкнули нагадування чи змінили час — переплануємо.
     Settings.instance.addListener(_scheduleReminders);
-    _clock = Timer.periodic(const Duration(seconds: 30), (_) => setState(() => _now = _unixNow()));
+    _clock = Timer.periodic(
+        const Duration(seconds: 30), (_) => setState(() => _now = _unixNow()));
   }
 
   @override
@@ -130,7 +135,8 @@ class _PlacesScreenState extends State<PlacesScreen> with WidgetsBindingObserver
   }
 
   Future<void> _open(Place p) async {
-    await Navigator.push(context, MaterialPageRoute(builder: (_) => PlaceScreen(placeId: p.id)));
+    await Navigator.push(
+        context, MaterialPageRoute(builder: (_) => PlaceScreen(placeId: p.id)));
     _refresh();
   }
 
@@ -143,13 +149,15 @@ class _PlacesScreenState extends State<PlacesScreen> with WidgetsBindingObserver
         final places = _store.places;
         return Scaffold(
           body: CustomScrollView(
-            physics: const BouncingScrollPhysics(parent: AlwaysScrollableScrollPhysics()),
+            physics: const BouncingScrollPhysics(
+                parent: AlwaysScrollableScrollPhysics()),
             slivers: [
               SliverSafeArea(
                 bottom: false,
                 sliver: SliverToBoxAdapter(child: _header(p)),
               ),
-              if (places.isNotEmpty) CupertinoSliverRefreshControl(onRefresh: _refresh),
+              if (places.isNotEmpty)
+                CupertinoSliverRefreshControl(onRefresh: _refresh),
               if (!_store.loaded)
                 const SliverToBoxAdapter(
                   child: Padding(
@@ -166,7 +174,8 @@ class _PlacesScreenState extends State<PlacesScreen> with WidgetsBindingObserver
                     itemCount: places.length,
                     separatorBuilder: (_, __) => const SizedBox(height: 12),
                     itemBuilder: (_, i) => _PlaceCard(
-                      key: ValueKey('${places[i].id}-$_generation-${places[i].address?.queue}'),
+                      key: ValueKey(
+                          '${places[i].id}-$_generation-${places[i].address?.queue}'),
                       place: places[i],
                       now: _now,
                       onTap: () => _open(places[i]),
@@ -259,7 +268,8 @@ class _AddButton extends StatelessWidget {
           Icon(CupertinoIcons.add, size: 18, color: filled ? p.paper : p.ink),
           const SizedBox(width: 8),
           Text('Додати графік',
-              style: body(16, weight: FontWeight.w600, color: filled ? p.paper : p.ink)),
+              style: body(16,
+                  weight: FontWeight.w600, color: filled ? p.paper : p.ink)),
         ]),
       ),
     );
@@ -339,7 +349,8 @@ class _PlaceCardState extends State<_PlaceCard> {
                     overflow: TextOverflow.ellipsis, style: label(p.muted)),
               ),
               if (a != null && a.queue.isNotEmpty && o?.nativeSchedule == true)
-                Text('черга ${queueShort(a.queue)}', style: body(13, color: p.muted)),
+                Text('черга ${queueShort(a.queue)}',
+                    style: body(13, color: p.muted)),
             ]),
             const SizedBox(height: 10),
             Row(children: [
@@ -351,7 +362,8 @@ class _PlaceCardState extends State<_PlaceCard> {
               const SizedBox(width: 10),
               Expanded(
                 child: Text(title,
-                    overflow: TextOverflow.ellipsis, style: display(21, color: p.ink)),
+                    overflow: TextOverflow.ellipsis,
+                    style: display(21, color: p.ink)),
               ),
             ]),
             const SizedBox(height: 4),
@@ -365,7 +377,9 @@ class _PlaceCardState extends State<_PlaceCard> {
             ],
             const SizedBox(height: 12),
             Text(where,
-                maxLines: 1, overflow: TextOverflow.ellipsis, style: body(13, color: p.muted)),
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: body(13, color: p.muted)),
           ],
         ),
       ),
@@ -390,16 +404,24 @@ class _PlaceCardState extends State<_PlaceCard> {
           ? ('Відключень немає', 'за адресою зараз', p.light, null)
           : ('Є відключення', r.notice!.split('\n').first, p.dark, null);
     }
-    final today = s.days[s.today]?[a.queue] ?? s.days[kyivToday(widget.now)]?[a.queue];
+    final today =
+        s.days[s.today]?[a.queue] ?? s.days[kyivToday(widget.now)]?[a.queue];
     if (s.days.isEmpty && r.news.isNotEmpty) {
-      return ('ГПВ не опубліковано', 'є свіжі повідомлення обленерго', p.muted, null);
+      return (
+        'ГПВ не опубліковано',
+        'є свіжі повідомлення обленерго',
+        p.muted,
+        null
+      );
     }
     if (s.days.isEmpty || !s.queueNames.containsKey(a.queue)) {
       return ('Світло є', 'відключень не заплановано', p.light, today);
     }
     final st = QueueStatus.compute(s.intervalsFor(a.queue), widget.now);
     final cur = st.current;
-    if (cur == null) return ('Невідомо', 'графік на зараз не опубліковано', p.muted, today);
+    if (cur == null) {
+      return ('Невідомо', 'графік на зараз не опубліковано', p.muted, today);
+    }
     final left = formatDuration(cur.end - widget.now);
     return switch (cur.power) {
       Power.on => (
@@ -410,8 +432,18 @@ class _PlaceCardState extends State<_PlaceCard> {
           p.light,
           today
         ),
-      Power.off => ('Світла немає', 'увімкнуть о ${kyivTime(cur.end)} · ще $left', p.dark, today),
-      Power.maybe => ('Можливо вимкнуть', 'до ${kyivTime(cur.end)}', p.maybe, today),
+      Power.off => (
+          'Світла немає',
+          'увімкнуть о ${kyivTime(cur.end)} · ще $left',
+          p.dark,
+          today
+        ),
+      Power.maybe => (
+          'Можливо вимкнуть',
+          'до ${kyivTime(cur.end)}',
+          p.maybe,
+          today
+        ),
     };
   }
 }

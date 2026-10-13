@@ -33,13 +33,10 @@ class ScheduleService {
 
   Future<LoadResult> load(Oblast oblast, SavedAddress? address) async {
     final errors = <String>[];
-    final dso = address?.path
-            .map((o) => o.extra['dso'])
-            .whereType<int>()
-            .firstOrNull ??
-        oblast.yasnoDsos.firstOrNull;
-    final cacheKey =
-        'sched3_${oblast.id}_${dso ?? ''}_${address?.queue ?? ''}';
+    final dso =
+        address?.path.map((o) => o.extra['dso']).whereType<int>().firstOrNull ??
+            oblast.yasnoDsos.firstOrNull;
+    final cacheKey = 'sched3_${oblast.id}_${dso ?? ''}_${address?.queue ?? ''}';
 
     Future<LoadResult> ok(RegionSchedule s, {String? notice}) async {
       await _save(cacheKey, s);

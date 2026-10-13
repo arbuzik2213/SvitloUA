@@ -67,7 +67,9 @@ class Oblast {
 
   /// Користувач обирає адресу (і черга визначається сама).
   bool get findsByAddress =>
-      kind == RegionKind.yasno || kind == RegionKind.dtek || (kind == RegionKind.native && addressSearch);
+      kind == RegionKind.yasno ||
+      kind == RegionKind.dtek ||
+      (kind == RegionKind.native && addressSearch);
 
   /// Користувач обирає чергу вручну (адреса не шукається).
   bool get manualQueue => kind == RegionKind.native && !addressSearch;
@@ -90,8 +92,18 @@ class Oblast {
     if (id == 'kyiv') return [for (var i = 1; i <= 60; i++) 'GPV$i.1'];
     if (id == 'chernivtsi') return [for (var i = 1; i <= 12; i++) 'GPV$i'];
     return const [
-      'GPV1.1', 'GPV1.2', 'GPV2.1', 'GPV2.2', 'GPV3.1', 'GPV3.2',
-      'GPV4.1', 'GPV4.2', 'GPV5.1', 'GPV5.2', 'GPV6.1', 'GPV6.2',
+      'GPV1.1',
+      'GPV1.2',
+      'GPV2.1',
+      'GPV2.2',
+      'GPV3.1',
+      'GPV3.2',
+      'GPV4.1',
+      'GPV4.2',
+      'GPV5.1',
+      'GPV5.2',
+      'GPV6.1',
+      'GPV6.2',
     ];
   }
 }
@@ -119,8 +131,10 @@ const oblasts = <Oblast>[
     kind: RegionKind.native,
     addressSearch: false,
     webUrl: 'https://www.voe.com.ua/news',
-    queueHelpUrl: 'https://www.voe.com.ua/sites/default/files/2026-09/gpv-2026-2027-na-sayt.pdf',
-    note: 'Вінницяобленерго публікує погодинний графік лише в закритому каналі й '
+    queueHelpUrl:
+        'https://www.voe.com.ua/sites/default/files/2026-09/gpv-2026-2027-na-sayt.pdf',
+    note:
+        'Вінницяобленерго публікує погодинний графік лише в закритому каналі й '
         'Viber-боті. Застосунок стежить за повідомленнями на їхньому сайті.',
   ),
   Oblast(
@@ -128,7 +142,8 @@ const oblasts = <Oblast>[
     name: 'Волинська',
     company: 'Волиньобленерго',
     kind: RegionKind.native,
-    webUrl: 'https://energy.volyn.ua/spozhyvacham/perervy-u-elektropostachanni/hrafik-vidkliuchen/',
+    webUrl:
+        'https://energy.volyn.ua/spozhyvacham/perervy-u-elektropostachanni/hrafik-vidkliuchen/',
   ),
   Oblast(
     id: 'dnipro',
@@ -161,8 +176,10 @@ const oblasts = <Oblast>[
     company: 'Закарпаттяобленерго',
     kind: RegionKind.native,
     addressSearch: false,
-    webUrl: 'https://zakarpat.energy/customers/break-in-electricity-supply/updated-information/',
-    queueHelpUrl: 'https://zakarpat.energy/customers/break-in-electricity-supply/schedule/',
+    webUrl:
+        'https://zakarpat.energy/customers/break-in-electricity-supply/updated-information/',
+    queueHelpUrl:
+        'https://zakarpat.energy/customers/break-in-electricity-supply/schedule/',
   ),
   Oblast(
     id: 'zaporizhzhia',
@@ -182,7 +199,8 @@ const oblasts = <Oblast>[
     addressSearch: false,
     webUrl: 'https://svitlo.oe.if.ua',
     queueHelpUrl: 'https://svitlo.oe.if.ua',
-    note: 'Прикарпаттяобленерго визначає чергу за особовим рахунком, а не за адресою.',
+    note:
+        'Прикарпаттяобленерго визначає чергу за особовим рахунком, а не за адресою.',
   ),
   Oblast(
     id: 'kyiv-region',
@@ -200,7 +218,8 @@ const oblasts = <Oblast>[
     kind: RegionKind.native,
     addressSearch: false,
     webUrl: 'https://kiroe.com.ua/warning',
-    note: 'Кіровоградобленерго повідомляє про графіки в розділі «Попередження» — '
+    note:
+        'Кіровоградобленерго повідомляє про графіки в розділі «Попередження» — '
         'застосунок стежить за ним.',
   ),
   Oblast(
@@ -233,7 +252,8 @@ const oblasts = <Oblast>[
     kind: RegionKind.native,
     addressSearch: false,
     webUrl: 'https://www.poe.pl.ua/',
-    queueHelpUrl: 'https://www.poe.pl.ua/wp-content/uploads/2026/10/HPV_26_27-sajt-8.10.2026.pdf',
+    queueHelpUrl:
+        'https://www.poe.pl.ua/wp-content/uploads/2026/10/HPV_26_27-sajt-8.10.2026.pdf',
   ),
   Oblast(
     id: 'rivne',

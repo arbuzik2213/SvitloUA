@@ -116,7 +116,8 @@ class _Mykolaiv extends RegionalProvider {
         final q = queues[e['outage_queue_id']];
         final slot = slotOf[e['time_series_id']];
         if (q == null || slot == null) continue;
-        final power = '${e['type']}' == 'PROBABLY_OFF' ? Power.maybe : Power.off;
+        final power =
+            '${e['type']}' == 'PROBABLY_OFF' ? Power.maybe : Power.off;
         m[q]!.add(Span(slot * 30, slot * 30 + 30, power));
       }
     }
@@ -138,17 +139,21 @@ class _MykolaivAddress extends _ListSource {
   @override
   Future<List<AddressOption>> load(int level, List<AddressOption> c) async {
     List<AddressOption> map(dynamic list, String id, String name) => [
-          for (final o in list as List) AddressOption('${o[id]}', '${o[name]}'.trim()),
+          for (final o in list as List)
+            AddressOption('${o[id]}', '${o[name]}'.trim()),
         ];
     switch (level) {
       case 0:
         return map(await Net.json('$_b/filii'), 'idfilial', 'fullname');
       case 1:
-        return map(await Net.json('$_b/filii/${c[0].id}/ns'), 'idnaspunkt', 'naznaspunkt');
+        return map(await Net.json('$_b/filii/${c[0].id}/ns'), 'idnaspunkt',
+            'naznaspunkt');
       case 2:
-        return map(await Net.json('$_b/ns/${c[1].id}/street'), 'idstreet', 'nazstreet');
+        return map(await Net.json('$_b/ns/${c[1].id}/street'), 'idstreet',
+            'nazstreet');
       default:
-        return map(await Net.json('$_b/street/${c[2].id}/dom'), 'iddom', 'nazdom');
+        return map(
+            await Net.json('$_b/street/${c[2].id}/dom'), 'iddom', 'nazdom');
     }
   }
 
@@ -192,14 +197,18 @@ class _Cherkasy extends RegionalProvider {
       final queues = parseQueueLines(text);
       if (queues.isEmpty) continue;
       byDay[day] = {for (final q in standardQueues) q: queues[q] ?? <Span>[]};
-      if (updated.isEmpty) updated = '${p['publishedAt'] ?? ''}'.replaceFirst('T', ' ');
+      if (updated.isEmpty) {
+        updated = '${p['publishedAt'] ?? ''}'.replaceFirst('T', ' ');
+      }
     }
-    return scheduleFromSpans(byDay, source: 'cherkasyoblenergo.com', updated: updated);
+    return scheduleFromSpans(byDay,
+        source: 'cherkasyoblenergo.com', updated: updated);
   }
 }
 
 class _CherkasyAddress extends _ListSource {
-  static const _cab = 'https://cabinet.cherkasyoblenergo.com/api_new/disconn.php';
+  static const _cab =
+      'https://cabinet.cherkasyoblenergo.com/api_new/disconn.php';
 
   Future<dynamic> _op(Map<String, String> p) async => Net.json(
         Uri.parse(_cab).replace(queryParameters: p).toString(),
@@ -226,9 +235,11 @@ class _CherkasyAddress extends _ListSource {
       case 1:
         return idName(await _op({'op': 'city_list', 'dept_id': c[0].id}));
       case 2:
-        return idName(await _op({'op': 'street_list', 'city_id': c[1].id, 'search_name': ''}));
+        return idName(await _op(
+            {'op': 'street_list', 'city_id': c[1].id, 'search_name': ''}));
       default:
-        final l = await _op({'op': 'house_list', 'street_id': c[2].id, 'search_name': ''});
+        final l = await _op(
+            {'op': 'house_list', 'street_id': c[2].id, 'search_name': ''});
         return [
           for (final o in (l is List ? l : const []))
             AddressOption('${o['HOUSE']}', '${o['HOUSE']}'),
@@ -238,10 +249,12 @@ class _CherkasyAddress extends _ListSource {
 
   @override
   Future<String?> queue(List<AddressOption> c) async {
-    final accounts = await _op({'op': 'ls_list_by_addr', 'street_id': c[2].id, 'house': c[3].id});
+    final accounts = await _op(
+        {'op': 'ls_list_by_addr', 'street_id': c[2].id, 'house': c[3].id});
     if (accounts is! List || accounts.isEmpty) return null;
     final d = toKyiv(DateTime.now().millisecondsSinceEpoch ~/ 1000);
-    final date = '${d.day.toString().padLeft(2, '0')}.${d.month.toString().padLeft(2, '0')}.${d.year}';
+    final date =
+        '${d.day.toString().padLeft(2, '0')}.${d.month.toString().padLeft(2, '0')}.${d.year}';
     var notIncluded = false;
     // Кілька рахунків на будинок (квартири): беремо перший, що має чергу.
     for (final acc in accounts.take(3)) {
@@ -252,7 +265,8 @@ class _CherkasyAddress extends _ListSource {
         'n_date': date,
         'k_date': date,
       });
-      for (final q in (r is Map ? r['DISCONN_QUEUQ'] as List? ?? const [] : const [])) {
+      for (final q
+          in (r is Map ? r['DISCONN_QUEUQ'] as List? ?? const [] : const [])) {
         final info = '${q['QUEUE_INFO']}';
         if (!info.toLowerCase().contains('погодин')) continue;
         if (info.contains('не включено')) {
@@ -300,9 +314,12 @@ class _PowerOn extends RegionalProvider {
 
   /// Львів: графік текстом у меню «photo-grafic» (Today / Tomorrow).
   Future<RegionSchedule> _lvivSchedule() async {
-    final d = await Net.json('https://api.loe.lviv.ua/api/menus?page=1&type=photo-grafic',
+    final d = await Net.json(
+        'https://api.loe.lviv.ua/api/menus?page=1&type=photo-grafic',
         headers: headers);
-    final items = ((d['hydra:member'] as List?)?.firstOrNull?['menuItems'] as List?) ?? const [];
+    final items =
+        ((d['hydra:member'] as List?)?.firstOrNull?['menuItems'] as List?) ??
+            const [];
     final today = kyivToday();
     final byDay = <int, Map<String, List<Span>>>{};
     for (final it in items) {
@@ -311,7 +328,8 @@ class _PowerOn extends RegionalProvider {
       final text = htmlToText('${it['rawHtml'] ?? ''}');
       final queues = parseQueueLines(text);
       if (queues.isEmpty) continue;
-      final day = findKyivDate(text) ?? (name == 'today' ? today : today + 86400);
+      final day =
+          findKyivDate(text) ?? (name == 'today' ? today : today + 86400);
       byDay[day] = {for (final q in standardQueues) q: queues[q] ?? <Span>[]};
     }
     return scheduleFromSpans(byDay, source: 'poweron.loe.lviv.ua');
@@ -366,10 +384,12 @@ class _PowerOnAddress extends AddressSource {
     houseLevel,
   ];
 
-  List<dynamic> _members(dynamic d) => (d is Map ? d['hydra:member'] as List? : null) ?? const [];
+  List<dynamic> _members(dynamic d) =>
+      (d is Map ? d['hydra:member'] as List? : null) ?? const [];
 
   @override
-  Future<List<AddressOption>> options(int level, List<AddressOption> c, String q) async {
+  Future<List<AddressOption>> options(
+      int level, List<AddressOption> c, String q) async {
     switch (level) {
       case 0:
         final d = await Net.json(
@@ -389,7 +409,9 @@ class _PowerOnAddress extends AddressSource {
             if ('${o['name']}'.trim().isNotEmpty)
               AddressOption('${o['id']}', '${o['name']}'.trim()),
         ];
-        return sortByRelevance(filterBy(all, (o) => o.label, q), q).take(200).toList();
+        return sortByRelevance(filterBy(all, (o) => o.label, q), q)
+            .take(200)
+            .toList();
       default:
         return filterHouses(await _houses(c[0].id, c[1].id), q);
     }
@@ -401,8 +423,8 @@ class _PowerOnAddress extends AddressSource {
             '${p.addrApi}/pw_accounts?pagination=false&city.id=$city&street.id=$street',
             headers: p.headers))
         : ((await Net.json(
-                    '${p.addrApi}/pw-accounts/building-names?cityId=$city&streetId=$street',
-                    headers: p.headers))['buildingNames'] as List? ??
+                '${p.addrApi}/pw-accounts/building-names?cityId=$city&streetId=$street',
+                headers: p.headers))['buildingNames'] as List? ??
             const []);
     final byName = <String, AddressOption>{};
     for (final r in rows) {
@@ -450,7 +472,9 @@ class _Zhytomyr extends RegionalProvider {
         final slots = row.sublist(row.length - 48);
         final spans = <Span>[];
         for (var i = 0; i < 48; i++) {
-          if (slots[i].toLowerCase().contains('ff3333')) spans.add(Span(i * 30, i * 30 + 30));
+          if (slots[i].toLowerCase().contains('ff3333')) {
+            spans.add(Span(i * 30, i * 30 + 30));
+          }
         }
         queues[_gpv(texts[qi])] = spans;
       }
@@ -470,11 +494,14 @@ class _ZhytomyrAddress extends _ListSource {
   ];
 
   static List<AddressOption> _select(String html, String name) {
-    final m = RegExp('<select[^>]*name="$name"[^>]*>([\\s\\S]*?)</select>').firstMatch(html);
+    final m = RegExp('<select[^>]*name="$name"[^>]*>([\\s\\S]*?)</select>')
+        .firstMatch(html);
     if (m == null) return const [];
     return [
-      for (final o in RegExp(r'<option[^>]*value="([^"]*)"[^>]*>([^<]*)').allMatches(m[1]!))
-        if (o[1] != '0' && o[1]!.isNotEmpty) AddressOption(o[1]!, cellText(o[2]!)),
+      for (final o in RegExp(r'<option[^>]*value="([^"]*)"[^>]*>([^<]*)')
+          .allMatches(m[1]!))
+        if (o[1] != '0' && o[1]!.isNotEmpty)
+          AddressOption(o[1]!, cellText(o[2]!)),
     ];
   }
 
@@ -485,14 +512,16 @@ class _ZhytomyrAddress extends _ListSource {
       case 0:
         return _select(await Net.text(url, cp1251: true), 'rem_id');
       case 1:
-        return _select(await Net.post(url, {'rem_id': c[0].id}, cp1251: true), 'naspunkt_id');
+        return _select(await Net.post(url, {'rem_id': c[0].id}, cp1251: true),
+            'naspunkt_id');
       case 2:
         return _select(
-            await Net.post(url, {'rem_id': c[0].id, 'naspunkt_id': c[1].id}, cp1251: true),
+            await Net.post(url, {'rem_id': c[0].id, 'naspunkt_id': c[1].id},
+                cp1251: true),
             'vulica_id');
       default:
-        final html = await Net.post(
-            url, {'rem_id': c[0].id, 'naspunkt_id': c[1].id, 'vulica_id': c[2].id},
+        final html = await Net.post(url,
+            {'rem_id': c[0].id, 'naspunkt_id': c[1].id, 'vulica_id': c[2].id},
             cp1251: true);
         final houses = <String, AddressOption>{};
         for (final t in htmlTables(html).where((t) => t.contains('Будинки'))) {
@@ -500,7 +529,8 @@ class _ZhytomyrAddress extends _ListSource {
             final cells = row.map(cellText).toList();
             if (cells.length < 6 || cells[3] == 'Будинки') continue;
             final household = !cells.last.toLowerCase().contains('непобут');
-            final q = RegExp(r'^\d+$').hasMatch(cells[4]) && RegExp(r'^\d+$').hasMatch(cells[5])
+            final q = RegExp(r'^\d+$').hasMatch(cells[4]) &&
+                    RegExp(r'^\d+$').hasMatch(cells[5])
                 ? 'GPV${cells[4]}.${cells[5]}'
                 : 'NONE';
             for (final h in cells[3].split(',')) {
@@ -537,12 +567,17 @@ class _Chernivtsi extends RegionalProvider {
       final html = await Net.text(url);
       final gsv = html.indexOf('id="gsv"');
       if (gsv < 0) continue;
-      final head = RegExp(r'<p>\s*(\d{2}\.\d{2}\.\d{4})').firstMatch(html.substring(gsv));
+      final head = RegExp(r'<p>\s*(\d{2}\.\d{2}\.\d{4})')
+          .firstMatch(html.substring(gsv));
       final day = head == null ? null : findKyivDate(head[1]!);
       if (day == null || byDay.containsKey(day)) continue;
       final queues = <String, List<Span>>{};
-      for (final m in RegExp(r'<div id="inf(\d+)"[^>]*>([\s\S]*?)</div>').allMatches(html)) {
-        final cells = RegExp(r'<u>([^<]*)</u>').allMatches(m[2]!).map((u) => u[1]!.trim()).toList();
+      for (final m in RegExp(r'<div id="inf(\d+)"[^>]*>([\s\S]*?)</div>')
+          .allMatches(html)) {
+        final cells = RegExp(r'<u>([^<]*)</u>')
+            .allMatches(m[2]!)
+            .map((u) => u[1]!.trim())
+            .toList();
         if (cells.length < 48) continue;
         final spans = <Span>[];
         for (var i = 0; i < 48; i++) {
@@ -575,12 +610,15 @@ class _ChernivtsiAddress extends _ListSource {
   @override
   String get loadingHint => 'Завантажуємо адреси з сайту Чернівціобленерго…';
 
-  Future<Map<String, Map<String, Map<String, String>>>> _district(String id) async {
+  Future<Map<String, Map<String, Map<String, String>>>> _district(
+      String id) async {
     if (_tree[id] != null) return _tree[id]!;
-    final html = await Net.text('https://oblenergo.cv.ua/shutdowns-search/$id/');
+    final html =
+        await Net.text('https://oblenergo.cv.ua/shutdowns-search/$id/');
     final tree = <String, Map<String, Map<String, String>>>{};
     final city = html.contains('id="city_tbl"');
-    for (final m in RegExp(r'<div>(?:<s>([^<]*)</s>)?<p>([^<]*)</p><b>([^<]*)</b><u>([^<]*)</u></div>')
+    for (final m in RegExp(
+            r'<div>(?:<s>([^<]*)</s>)?<p>([^<]*)</p><b>([^<]*)</b><u>([^<]*)</u></div>')
         .allMatches(html)) {
       final place = city ? 'м. Чернівці' : cellText(m[1] ?? '');
       final street = cellText(m[2]!);
@@ -596,9 +634,11 @@ class _ChernivtsiAddress extends _ListSource {
   Future<List<AddressOption>> load(int level, List<AddressOption> c) async {
     if (level == 0) {
       final html = await Net.text('https://oblenergo.cv.ua/shutdowns-search/');
-      final sel = RegExp(r'<select[^>]*name="diln"[^>]*>([\s\S]*?)</select>').firstMatch(html);
+      final sel = RegExp(r'<select[^>]*name="diln"[^>]*>([\s\S]*?)</select>')
+          .firstMatch(html);
       return [
-        for (final o in RegExp(r'<option[^>]*value="(\d+)"[^>]*>([^<]*)').allMatches(sel?[1] ?? ''))
+        for (final o in RegExp(r'<option[^>]*value="(\d+)"[^>]*>([^<]*)')
+            .allMatches(sel?[1] ?? ''))
           if (o[1] != '0') AddressOption(o[1]!, cellText(o[2]!)),
       ];
     }
@@ -607,10 +647,13 @@ class _ChernivtsiAddress extends _ListSource {
       case 1:
         return [for (final p in tree.keys) AddressOption(p, p)];
       case 2:
-        return [for (final s in (tree[c[1].id] ?? const {}).keys) AddressOption(s, s)];
+        return [
+          for (final s in (tree[c[1].id] ?? const {}).keys) AddressOption(s, s)
+        ];
       default:
         return [
-          for (final e in (tree[c[1].id]?[c[2].id] ?? const <String, String>{}).entries)
+          for (final e
+              in (tree[c[1].id]?[c[2].id] ?? const <String, String>{}).entries)
             AddressOption(e.key, e.key, {'queue': e.value}),
         ];
     }
@@ -621,13 +664,17 @@ class _ChernivtsiAddress extends _ListSource {
 // Волиньобленерго — пошук за назвами міста й вулиці (без підказок)
 
 class _Volyn extends RegionalProvider {
-  static const _base = 'https://energy.volyn.ua/spozhyvacham/perervy-u-elektropostachanni';
+  static const _base =
+      'https://energy.volyn.ua/spozhyvacham/perervy-u-elektropostachanni';
 
   @override
   final AddressSource address = _VolynAddress();
 
   static String _bare(String s) => s
-      .replaceFirst(RegExp(r'^(м\.|місто|с\.|смт|село|вул\.|вулиця|пров\.|просп\.)\s*', caseSensitive: false), '')
+      .replaceFirst(
+          RegExp(r'^(м\.|місто|с\.|смт|село|вул\.|вулиця|пров\.|просп\.)\s*',
+              caseSensitive: false),
+          '')
       .trim();
 
   /// Графік на дати з форми, для конкретної адреси.
@@ -655,7 +702,9 @@ class _Volyn extends RegionalProvider {
       for (final t in tables) {
         for (final row in tableRows(t)) {
           final text = row.map(cellText).join(' | ');
-          final matchesHouse = RegExp('(^|[ ,|])${RegExp.escape(house)}([ ,|]|\$)', caseSensitive: false)
+          final matchesHouse = RegExp(
+                      '(^|[ ,|])${RegExp.escape(house)}([ ,|]|\$)',
+                      caseSensitive: false)
                   .hasMatch(text.toLowerCase()) ||
               text.contains(queueShort(a.queue));
           if (matchesHouse) spans.addAll(spansInText(text));
@@ -671,7 +720,8 @@ class _Volyn extends RegionalProvider {
 class _VolynAddress extends AddressSource {
   @override
   final levels = const [
-    AddressLevel('Населений пункт', 'Назва без «м.» чи «с.»', minQuery: 2, freeText: true),
+    AddressLevel('Населений пункт', 'Назва без «м.» чи «с.»',
+        minQuery: 2, freeText: true),
     AddressLevel('Вулиця', 'Назва без «вул.»', minQuery: 2, freeText: true),
     houseLevel,
   ];
@@ -679,7 +729,8 @@ class _VolynAddress extends AddressSource {
   final _cache = <String, List<AddressOption>>{};
 
   @override
-  Future<List<AddressOption>> options(int level, List<AddressOption> c, String q) async {
+  Future<List<AddressOption>> options(
+      int level, List<AddressOption> c, String q) async {
     if (level < 2) {
       final v = q.trim();
       return v.length < 2 ? const [] : [AddressOption(v, v)];
@@ -696,7 +747,9 @@ class _VolynAddress extends AddressSource {
     });
     final rows = <List<String>>[];
     for (final t in htmlTables(html).where((t) => t.contains('Черга у ГПВ'))) {
-      rows.addAll(tableRows(t).map((r) => r.map(cellText).toList()).where((r) => r.length >= 5 && r[0] != 'Район'));
+      rows.addAll(tableRows(t)
+          .map((r) => r.map(cellText).toList())
+          .where((r) => r.length >= 5 && r[0] != 'Район'));
     }
     final streets = rows.map((r) => '${r[1]}, ${r[2]}').toSet();
     final out = <String, AddressOption>{};
@@ -738,7 +791,8 @@ class _Sumy extends RegionalProvider {
       if (q['no_data'] == true) continue;
       queues[_gpv('${q['cherga_n']}')] = [
         for (final t in (q['lst_time_disc'] as List? ?? const []))
-          Span(parseHm('${t['start_time']}') ?? 0, parseHm('${t['end_time']}') ?? 0),
+          Span(parseHm('${t['start_time']}') ?? 0,
+              parseHm('${t['end_time']}') ?? 0),
       ];
       updated = '${q['last_update'] ?? ''}'.replaceFirst('Оновлено: ', '');
     }
@@ -768,7 +822,8 @@ class _SumyAddress extends AddressSource {
   }
 
   @override
-  Future<List<AddressOption>> options(int level, List<AddressOption> c, String q) async {
+  Future<List<AddressOption>> options(
+      int level, List<AddressOption> c, String q) async {
     final query = Uri.encodeQueryComponent(q.trim());
     switch (level) {
       case 0:
@@ -778,17 +833,20 @@ class _SumyAddress extends AddressSource {
         ], q);
       case 1:
         return [
-          for (final r in _list(await Net.json('$_b/readStreet?input=$query&cityId=${c[0].id}')))
+          for (final r in _list(
+              await Net.json('$_b/readStreet?input=$query&cityId=${c[0].id}')))
             AddressOption('${r[0]}', '${r[1]}'),
         ];
       default:
         final all = _houses[c[1].id] ??= [
-          for (final r in _list(await Net.json('$_b/readHouseAndQnum?streetid=${c[1].id}')))
+          for (final r in _list(
+              await Net.json('$_b/readHouseAndQnum?streetid=${c[1].id}')))
             AddressOption('${r[2]}', '${r[2]}', {
               // Сайт показує ГПВ з позиції 3 масиву черг.
-              'queue': (r[3] is List && (r[3] as List).length > 3 && r[3][3] != null)
-                  ? queueFromText('${r[3][3]}')
-                  : null,
+              'queue':
+                  (r[3] is List && (r[3] as List).length > 3 && r[3][3] != null)
+                      ? queueFromText('${r[3][3]}')
+                      : null,
             }),
         ];
         return filterHouses(all, q);
@@ -796,7 +854,8 @@ class _SumyAddress extends AddressSource {
   }
 
   @override
-  Future<String?> queue(List<AddressOption> c) async => AddressSource.queueOf(c.last);
+  Future<String?> queue(List<AddressOption> c) async =>
+      AddressSource.queueOf(c.last);
 }
 
 // ===========================================================================
@@ -836,27 +895,40 @@ class _KhmelnytskyiAddress extends AddressSource {
   ];
 
   @override
-  Future<List<AddressOption>> options(int level, List<AddressOption> c, String q) async {
+  Future<List<AddressOption>> options(
+      int level, List<AddressOption> c, String q) async {
     final t = Uri.encodeQueryComponent(q.trim());
     switch (level) {
       case 0:
-        final d = await Net.json('$_b/settlements/?term=$t&_type=query&q=$t', headers: _Khmelnytskyi._xhr);
-        return sortByRelevance([for (final o in d as List) AddressOption('${o['id']}', '${o['text']}')], q);
+        final d = await Net.json('$_b/settlements/?term=$t&_type=query&q=$t',
+            headers: _Khmelnytskyi._xhr);
+        return sortByRelevance([
+          for (final o in d as List) AddressOption('${o['id']}', '${o['text']}')
+        ], q);
       case 1:
-        final d = await Net.json('$_b/streets/${c[0].id}?term=$t&_type=query&q=$t', headers: _Khmelnytskyi._xhr);
-        return [for (final o in d as List) AddressOption('${o['id']}', '${o['text']}')];
+        final d = await Net.json(
+            '$_b/streets/${c[0].id}?term=$t&_type=query&q=$t',
+            headers: _Khmelnytskyi._xhr);
+        return [
+          for (final o in d as List) AddressOption('${o['id']}', '${o['text']}')
+        ];
       default:
-        final d = await Net.json('$_b/houses/${c[1].id}', headers: _Khmelnytskyi._xhr);
-        return filterHouses([for (final h in d as List) AddressOption('$h', '$h')], q);
+        final d = await Net.json('$_b/houses/${c[1].id}',
+            headers: _Khmelnytskyi._xhr);
+        return filterHouses(
+            [for (final h in d as List) AddressOption('$h', '$h')], q);
     }
   }
 
   @override
   Future<String?> queue(List<AddressOption> c) async {
-    final html = await Net.post('$_b/shutdown-queues', {'streetId': c[1].id, 'house': c.last.id},
+    final html = await Net.post(
+        '$_b/shutdown-queues', {'streetId': c[1].id, 'house': c.last.id},
         headers: _Khmelnytskyi._xhr);
     final text = htmlToText(html);
-    final line = text.split('\n').firstWhere((l) => l.contains('погодинних'), orElse: () => '');
+    final line = text
+        .split('\n')
+        .firstWhere((l) => l.contains('погодинних'), orElse: () => '');
     final q = queueFromText(line.substring(line.indexOf('(ГПВ)') + 1));
     if (q == null && line.isEmpty) throw NotInQueueException();
     return q;
@@ -882,7 +954,8 @@ class _Kharkiv extends RegionalProvider {
       final day = findKyivDate(title);
       if (day == null || day < today || byDay.containsKey(day)) continue;
       final html = await Net.text('$base$href');
-      final art = RegExp(r'<article[\s\S]*?</article>').firstMatch(html)?[0] ?? html;
+      final art =
+          RegExp(r'<article[\s\S]*?</article>').firstMatch(html)?[0] ?? html;
       final queues = parseQueueLines(htmlToText(art));
       if (queues.isEmpty) continue;
       byDay[day] = {for (final q in standardQueues) q: queues[q] ?? <Span>[]};
@@ -909,14 +982,22 @@ class _Poltava extends RegionalProvider {
           final q = RegExp(r'table-queue[^>]*>\s*(\d+)').firstMatch(c);
           if (q != null) queue = q[1];
         }
-        final sub = row.map((c) => RegExp(r'table-subqueue[^>]*>\s*(\d)').firstMatch(c)?[1]).whereType<String>().firstOrNull;
+        final sub = row
+            .map(
+                (c) => RegExp(r'table-subqueue[^>]*>\s*(\d)').firstMatch(c)?[1])
+            .whereType<String>()
+            .firstOrNull;
         if (queue == null || sub == null) continue;
         final cells = row.where((c) => c.contains('light_')).toList();
         if (cells.length < 48) continue;
         final spans = <Span>[];
         for (var i = 0; i < 48; i++) {
-          if (cells[i].contains('light_2')) spans.add(Span(i * 30, i * 30 + 30));
-          if (cells[i].contains('light_3')) spans.add(Span(i * 30, i * 30 + 30, Power.maybe));
+          if (cells[i].contains('light_2')) {
+            spans.add(Span(i * 30, i * 30 + 30));
+          }
+          if (cells[i].contains('light_3')) {
+            spans.add(Span(i * 30, i * 30 + 30, Power.maybe));
+          }
         }
         queues['GPV$queue.$sub'] = spans;
       }
@@ -925,10 +1006,14 @@ class _Poltava extends RegionalProvider {
 
     parse(await Net.text('$_b/dynamicgpv-info.php', headers: _xhr));
     final t = toKyiv(DateTime.now().millisecondsSinceEpoch ~/ 1000 + 86400);
-    final tomorrow = '${t.day.toString().padLeft(2, '0')}-${t.month.toString().padLeft(2, '0')}-${t.year}';
+    final tomorrow =
+        '${t.day.toString().padLeft(2, '0')}-${t.month.toString().padLeft(2, '0')}-${t.year}';
     try {
-      parse(await Net.post('$_b/newgpv-info.php',
-          {'seldate': jsonEncode({'date_in': tomorrow})},
+      parse(await Net.post(
+          '$_b/newgpv-info.php',
+          {
+            'seldate': jsonEncode({'date_in': tomorrow})
+          },
           headers: _xhr));
     } catch (_) {
       // Графіка на завтра ще може не бути.
@@ -970,11 +1055,15 @@ class _IvanoFrankivsk extends RegionalProvider {
   @override
   Future<RegionSchedule> schedule(SavedAddress a) async {
     final q = queueShort(a.queue);
-    final d = await Net.json('https://be-svitlo.oe.if.ua/schedule-by-queue?queue=$q', headers: {
-      'Origin': 'https://svitlo.oe.if.ua',
-      'Referer': 'https://svitlo.oe.if.ua/',
-    });
-    final rows = d is Map ? (d['schedule'] as List? ?? const []) : (d is List ? d : const []);
+    final d = await Net.json(
+        'https://be-svitlo.oe.if.ua/schedule-by-queue?queue=$q',
+        headers: {
+          'Origin': 'https://svitlo.oe.if.ua',
+          'Referer': 'https://svitlo.oe.if.ua/',
+        });
+    final rows = d is Map
+        ? (d['schedule'] as List? ?? const [])
+        : (d is List ? d : const []);
     final byDay = <int, Map<String, List<Span>>>{};
     for (final r in rows) {
       if (r is! Map) continue;
@@ -987,7 +1076,9 @@ class _IvanoFrankivsk extends RegionalProvider {
             Span(
               parseHm('${p['from']}') ?? 0,
               parseHm('${p['to']}') ?? 0,
-              '${p['status']}'.toLowerCase().contains('prob') ? Power.maybe : Power.off,
+              '${p['status']}'.toLowerCase().contains('prob')
+                  ? Power.maybe
+                  : Power.off,
             ),
         ],
       };
@@ -1004,7 +1095,8 @@ class _Zaporizhzhia extends RegionalProvider {
         via: await Net.withIntermediates()));
     final today = kyivToday();
     final byDay = <int, Map<String, List<Span>>>{};
-    final heads = RegExp(r'^.*(ГПВ|ПОГОДИННИХ ВІДКЛЮЧЕНЬ).*$', multiLine: true, caseSensitive: false)
+    final heads = RegExp(r'^.*(ГПВ|ПОГОДИННИХ ВІДКЛЮЧЕНЬ).*$',
+            multiLine: true, caseSensitive: false)
         .allMatches(text)
         .toList();
     for (var i = 0; i < heads.length; i++) {
@@ -1035,10 +1127,13 @@ class _Zakarpattia extends RegionalProvider {
     final text = htmlToText(main);
     final queues = parseQueueLines(text);
     if (queues.isEmpty) return scheduleFromSpans({}, source: 'zakarpat.energy');
-    final day = findKyivDate(text.substring(text.indexOf('наведено').clamp(0, text.length))) ??
+    final day = findKyivDate(
+            text.substring(text.indexOf('наведено').clamp(0, text.length))) ??
         kyivToday();
     return scheduleFromSpans(
-      {day: {for (final q in standardQueues) q: queues[q] ?? <Span>[]}},
+      {
+        day: {for (final q in standardQueues) q: queues[q] ?? <Span>[]}
+      },
       source: 'zakarpat.energy',
     );
   }
@@ -1049,7 +1144,8 @@ class _Zakarpattia extends RegionalProvider {
 /// і розпізнаємо на телефоні.
 class _Chernihiv extends RegionalProvider {
   static const page = 'https://chernihivoblenergo.com.ua/blackouts';
-  static const image = 'https://chernihivoblenergo.com.ua/files/other/schedule_groups.jpg';
+  static const image =
+      'https://chernihivoblenergo.com.ua/files/other/schedule_groups.jpg';
 
   @override
   Future<RegionSchedule> schedule(SavedAddress a) async {
@@ -1059,7 +1155,11 @@ class _Chernihiv extends RegionalProvider {
       throw Exception('не вдалося розпізнати картинку графіка');
     }
     return scheduleFromSpans(
-      {day ?? kyivToday(): {for (final q in standardQueues) q: queues[q] ?? <Span>[]}},
+      {
+        day ?? kyivToday(): {
+          for (final q in standardQueues) q: queues[q] ?? <Span>[]
+        }
+      },
       source: 'chernihivoblenergo.com.ua (розпізнано з картинки)',
     );
   }

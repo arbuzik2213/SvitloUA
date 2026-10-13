@@ -30,7 +30,8 @@ final _feeds = <String, _Feed>{
   'vinnytsia': _Feed('https://www.voe.com.ua/news', 'https://www.voe.com.ua',
       RegExp(r'href="(/news/[^"#?]+)"')),
   'kirovohrad': _Feed('https://kiroe.com.ua/warning', 'https://kiroe.com.ua/',
-      RegExp(r'href="((?:news|warning)/[^"#?]+)"'), dateBefore: false),
+      RegExp(r'href="((?:news|warning)/[^"#?]+)"'),
+      dateBefore: false),
   'kherson': _Feed('https://ksoe.com.ua/company/news/', 'https://ksoe.com.ua',
       RegExp(r'href="(/company/news/[^"#?\s]+/)\s*"')),
 };
@@ -47,13 +48,15 @@ Future<List<NewsItem>> fetchNews(String oblastId) async {
   for (final m in f.link.allMatches(html)) {
     final path = m[1]!;
     if (seen.contains(path)) continue;
-    final after = html.substring(m.start, (m.start + 1500).clamp(0, html.length));
+    final after =
+        html.substring(m.start, (m.start + 1500).clamp(0, html.length));
     // Заголовок — лише всередині цього посилання: текст або title="…" картинки.
     final close = after.indexOf('</a>');
     final anchor = close > 0 ? after.substring(0, close) : after;
     final anchorText = cellText(anchor.substring(anchor.indexOf('>') + 1));
     // Картка-посилання (Кіровоград): чистий заголовок — у title="…".
-    final attr = cellText(RegExp(r'title="([^"]{8,})"').firstMatch(anchor)?[1] ?? '');
+    final attr =
+        cellText(RegExp(r'title="([^"]{8,})"').firstMatch(anchor)?[1] ?? '');
     final title = attr.isNotEmpty ? attr : anchorText;
     // Дата всередині картки: «24.08.2026 | Новини».
     final cardDate = RegExp(r'\b\d{2}\.\d{2}\.\d{4}\b').firstMatch(anchorText);
@@ -62,8 +65,10 @@ Future<List<NewsItem>> fetchNews(String oblastId) async {
     if (title.length < 8) continue;
     seen.add(path);
     // Дата: одразу після заголовка (Кіровоград) або перед посиланням (Вінниця).
-    final tail = cellText(after.substring(titleEnd, (titleEnd + 500).clamp(0, after.length)));
-    final before = cellText(html.substring((m.start - 350).clamp(0, html.length), m.start));
+    final tail = cellText(
+        after.substring(titleEnd, (titleEnd + 500).clamp(0, after.length)));
+    final before = cellText(
+        html.substring((m.start - 350).clamp(0, html.length), m.start));
     final afterDate = findKyivDate(tail.substring(0, tail.length.clamp(0, 60)));
     final date = cardDate != null
         ? findKyivDate(cardDate[0]!)
@@ -92,8 +97,20 @@ int? _lastDate(String text) {
   return _englishDate(d) ?? findKyivDate(d.replaceAll(',', ''));
 }
 
-const _enMonths = ['January', 'February', 'March', 'April', 'May', 'June', 'July',
-  'August', 'September', 'October', 'November', 'December'];
+const _enMonths = [
+  'January',
+  'February',
+  'March',
+  'April',
+  'May',
+  'June',
+  'July',
+  'August',
+  'September',
+  'October',
+  'November',
+  'December'
+];
 
 /// «July 1, 2026» (сайт Херсонобленерго).
 int? _englishDate(String s) {
@@ -106,11 +123,14 @@ int? _englishDate(String s) {
 
 /// Текст статті: усі змістовні абзаци сторінки.
 Future<String> fetchArticle(String url) async {
-  final html = (await Net.text(url))
-      .replaceAll(RegExp(r'<(script|style|noscript)[\s\S]*?</\1>', caseSensitive: false), ' ');
-  final main = RegExp(r'<(article|main)[\s\S]*?</\1>').firstMatch(html)?[0] ?? html;
+  final html = (await Net.text(url)).replaceAll(
+      RegExp(r'<(script|style|noscript)[\s\S]*?</\1>', caseSensitive: false),
+      ' ');
+  final main =
+      RegExp(r'<(article|main)[\s\S]*?</\1>').firstMatch(html)?[0] ?? html;
   List<String> grab(String tags) => [
-        for (final m in RegExp('<($tags)[^>]*>([\\s\\S]*?)</\\1>').allMatches(main))
+        for (final m
+            in RegExp('<($tags)[^>]*>([\\s\\S]*?)</\\1>').allMatches(main))
           cellText(m[2]!),
       ].where((t) => t.length > 25 && !t.contains('©')).toSet().toList();
   // Звичайні абзаци; пункти списків — лише якщо абзаців майже немає (меню сайту теж <li>).
@@ -120,7 +140,8 @@ Future<String> fetchArticle(String url) async {
   final h1 = RegExp(r'</h1>', caseSensitive: false).firstMatch(html);
   if (h1 != null) {
     var body = htmlToText(html.substring(h1.end));
-    final stop = RegExp(r'^(Поділитись|Поділитися|Останні новини|Читайте також|Кол-центр|Соціальні мережі|Інші новини|Новини компанії)',
+    final stop = RegExp(
+            r'^(Поділитись|Поділитися|Останні новини|Читайте також|Кол-центр|Соціальні мережі|Інші новини|Новини компанії)',
             multiLine: true)
         .firstMatch(body);
     if (stop != null) body = body.substring(0, stop.start);
@@ -132,7 +153,8 @@ Future<String> fetchArticle(String url) async {
 }
 
 /// Шукає графік у свіжих повідомленнях, де згадано ГПВ.
-Future<Map<int, Map<String, List<Span>>>> scheduleFromNews(List<NewsItem> news) async {
+Future<Map<int, Map<String, List<Span>>>> scheduleFromNews(
+    List<NewsItem> news) async {
   final today = kyivToday();
   final byDay = <int, Map<String, List<Span>>>{};
   final relevant = news.where((n) =>

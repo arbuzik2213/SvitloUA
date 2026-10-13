@@ -31,7 +31,9 @@ class _ArticleScreenState extends State<ArticleScreen> {
       final t = await fetchArticle(widget.item.url);
       if (mounted) setState(() => _text = t);
     } catch (e) {
-      if (mounted) setState(() => _error = 'Не вдалося завантажити повідомлення.');
+      if (mounted) {
+        setState(() => _error = 'Не вдалося завантажити повідомлення.');
+      }
     }
   }
 
@@ -43,7 +45,8 @@ class _ArticleScreenState extends State<ArticleScreen> {
       body: SafeArea(
         bottom: false,
         child: ListView(
-          physics: const BouncingScrollPhysics(parent: AlwaysScrollableScrollPhysics()),
+          physics: const BouncingScrollPhysics(
+              parent: AlwaysScrollableScrollPhysics()),
           padding: const EdgeInsets.fromLTRB(20, 0, 20, 48),
           children: [
             Align(
@@ -61,7 +64,9 @@ class _ArticleScreenState extends State<ArticleScreen> {
               ),
             ),
             const SizedBox(height: 12),
-            if (n.date != null) Text(kyivDateWithYear(n.date!).toUpperCase(), style: label(p.muted)),
+            if (n.date != null)
+              Text(kyivDateWithYear(n.date!).toUpperCase(),
+                  style: label(p.muted)),
             const SizedBox(height: 8),
             Text(n.title, style: display(22, color: p.ink, height: 1.25)),
             const SizedBox(height: 20),

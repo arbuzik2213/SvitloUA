@@ -33,8 +33,9 @@ class SvitloApp extends StatelessWidget {
           // Прозорий статус-бар з іконками під колір теми (на iPhone теж).
           final dark = Theme.of(context).brightness == Brightness.dark;
           return AnnotatedRegion<SystemUiOverlayStyle>(
-            value: (dark ? SystemUiOverlayStyle.light : SystemUiOverlayStyle.dark)
-                .copyWith(
+            value:
+                (dark ? SystemUiOverlayStyle.light : SystemUiOverlayStyle.dark)
+                    .copyWith(
               statusBarColor: Colors.transparent,
               systemNavigationBarColor: context.palette.paper,
             ),

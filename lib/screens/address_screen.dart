@@ -28,7 +28,8 @@ Future<AddressResult?> pickAddress(BuildContext context) =>
 AddressSource? addressSourceFor(Oblast o) => switch (o.kind) {
       RegionKind.yasno => YasnoAddressSource(o),
       RegionKind.dtek => DtekBridge.supported ? DtekAddressSource(o) : null,
-      RegionKind.native => o.addressSearch ? regionalProvider(o.id)?.address : null,
+      RegionKind.native =>
+        o.addressSearch ? regionalProvider(o.id)?.address : null,
       RegionKind.web => null,
     };
 
@@ -91,7 +92,8 @@ class _Search extends StatelessWidget {
 }
 
 class _Row extends StatelessWidget {
-  const _Row({required this.title, this.subtitle, required this.onTap, this.trailing});
+  const _Row(
+      {required this.title, this.subtitle, required this.onTap, this.trailing});
 
   final String title;
   final String? subtitle;
@@ -105,13 +107,15 @@ class _Row extends StatelessWidget {
       onTap: onTap,
       child: Container(
         padding: const EdgeInsets.symmetric(vertical: 14),
-        decoration: BoxDecoration(border: Border(bottom: BorderSide(color: p.line))),
+        decoration:
+            BoxDecoration(border: Border(bottom: BorderSide(color: p.line))),
         child: Row(children: [
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(title, style: body(16.5, weight: FontWeight.w500, color: p.ink)),
+                Text(title,
+                    style: body(16.5, weight: FontWeight.w500, color: p.ink)),
                 if (subtitle != null) ...[
                   const SizedBox(height: 2),
                   Text(subtitle!, style: body(13, color: p.muted)),
@@ -119,7 +123,8 @@ class _Row extends StatelessWidget {
               ],
             ),
           ),
-          trailing ?? Icon(CupertinoIcons.chevron_right, size: 15, color: p.muted),
+          trailing ??
+              Icon(CupertinoIcons.chevron_right, size: 15, color: p.muted),
         ]),
       ),
     );
@@ -200,7 +205,8 @@ class _OblastScreenState extends State<OblastScreen> {
   Widget build(BuildContext context) {
     final p = context.palette;
     final list = oblasts
-        .where((o) => _q.isEmpty || o.name.toLowerCase().contains(_q.toLowerCase()))
+        .where((o) =>
+            _q.isEmpty || o.name.toLowerCase().contains(_q.toLowerCase()))
         .toList();
 
     return Scaffold(
@@ -208,9 +214,11 @@ class _OblastScreenState extends State<OblastScreen> {
         bottom: false,
         child: CustomScrollView(
           keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
-          physics: const BouncingScrollPhysics(parent: AlwaysScrollableScrollPhysics()),
+          physics: const BouncingScrollPhysics(
+              parent: AlwaysScrollableScrollPhysics()),
           slivers: [
-            if (Navigator.canPop(context)) const SliverToBoxAdapter(child: _TopBar()),
+            if (Navigator.canPop(context))
+              const SliverToBoxAdapter(child: _TopBar()),
             SliverPadding(
               padding: const EdgeInsets.fromLTRB(20, 12, 20, 0),
               sliver: SliverToBoxAdapter(
@@ -258,7 +266,8 @@ class _OblastScreenState extends State<OblastScreen> {
 // Крок 2: пошук адреси (рівні задає джерело)
 
 class AddressSearchScreen extends StatefulWidget {
-  const AddressSearchScreen({super.key, required this.oblast, required this.source});
+  const AddressSearchScreen(
+      {super.key, required this.oblast, required this.source});
   final Oblast oblast;
   final AddressSource source;
 
@@ -377,17 +386,22 @@ class _AddressSearchScreenState extends State<AddressSearchScreen> {
         if (manual != null && mounted) Navigator.pop(context, manual);
         return;
       }
-      final address = SavedAddress(oblastId: widget.oblast.id, path: path, queue: queue);
+      final address =
+          SavedAddress(oblastId: widget.oblast.id, path: path, queue: queue);
       // Показуємо знайдену чергу, перш ніж зберегти.
       final ok = await Navigator.push<bool>(
         context,
-        MaterialPageRoute(builder: (_) => QueueFoundScreen(oblast: widget.oblast, address: address)),
+        MaterialPageRoute(
+            builder: (_) =>
+                QueueFoundScreen(oblast: widget.oblast, address: address)),
       );
       if (ok == true && mounted) Navigator.pop(context, address);
     } on NotInQueueException catch (e) {
       if (mounted) setState(() => _error = '$e');
     } catch (e) {
-      if (mounted) setState(() => _error = '$e'.replaceFirst('Exception: ', ''));
+      if (mounted) {
+        setState(() => _error = '$e'.replaceFirst('Exception: ', ''));
+      }
     } finally {
       if (mounted) setState(() => _loading = false);
     }
@@ -407,7 +421,8 @@ class _AddressSearchScreenState extends State<AddressSearchScreen> {
           bottom: false,
           child: CustomScrollView(
             keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
-            physics: const BouncingScrollPhysics(parent: AlwaysScrollableScrollPhysics()),
+            physics: const BouncingScrollPhysics(
+                parent: AlwaysScrollableScrollPhysics()),
             slivers: [
               const SliverToBoxAdapter(child: _TopBar()),
               SliverPadding(
@@ -421,8 +436,11 @@ class _AddressSearchScreenState extends State<AddressSearchScreen> {
                         const SizedBox(height: 10),
                         Wrap(spacing: 8, runSpacing: 8, children: [
                           for (var i = 0; i < _chosen.length; i++)
-                            if (_chosen[i].label.isNotEmpty && _chosen[i].id.isNotEmpty)
-                              _Crumb(text: _chosen[i].label, onTap: () => _goTo(i)),
+                            if (_chosen[i].label.isNotEmpty &&
+                                _chosen[i].id.isNotEmpty)
+                              _Crumb(
+                                  text: _chosen[i].label,
+                                  onTap: () => _goTo(i)),
                         ]),
                       ],
                       const SizedBox(height: 18),
@@ -480,7 +498,8 @@ class _AddressSearchScreenState extends State<AddressSearchScreen> {
       return [
         SliverPadding(
           padding: const EdgeInsets.fromLTRB(20, 16, 20, 0),
-          sliver: SliverToBoxAdapter(child: Text(hint, style: body(15, color: p.muted))),
+          sliver: SliverToBoxAdapter(
+              child: Text(hint, style: body(15, color: p.muted))),
         ),
       ];
     }
@@ -499,7 +518,8 @@ class _AddressSearchScreenState extends State<AddressSearchScreen> {
                     onTap: () => _pick(h),
                     child: Container(
                       constraints: const BoxConstraints(minWidth: 64),
-                      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 14),
+                      padding: const EdgeInsets.symmetric(
+                          horizontal: 14, vertical: 14),
                       decoration: BoxDecoration(
                         color: p.surface,
                         borderRadius: BorderRadius.circular(12),
@@ -509,14 +529,16 @@ class _AddressSearchScreenState extends State<AddressSearchScreen> {
                         Text(
                           h.label,
                           textAlign: TextAlign.center,
-                          style: body(16, weight: FontWeight.w500, color: p.ink),
+                          style:
+                              body(16, weight: FontWeight.w500, color: p.ink),
                         ),
                         // Черга видна одразу, якщо обленерго віддає її в списку будинків.
                         if (AddressSource.queueOf(h) case final q?) ...[
                           const SizedBox(height: 2),
                           Text(
                             q == 'NONE' ? 'не вимик.' : queueShort(q),
-                            style: numbers(12, weight: FontWeight.w400, color: p.muted),
+                            style: numbers(12,
+                                weight: FontWeight.w400, color: p.muted),
                           ),
                         ],
                       ]),
@@ -535,7 +557,9 @@ class _AddressSearchScreenState extends State<AddressSearchScreen> {
         sliver: SliverList.builder(
           itemCount: _results.length,
           itemBuilder: (_, i) => _Row(
-            title: _lv.freeText ? 'Шукати «${_results[i].label}»' : _results[i].label,
+            title: _lv.freeText
+                ? 'Шукати «${_results[i].label}»'
+                : _results[i].label,
             subtitle: (_results[i].extra['otg'] as String?)?.isNotEmpty == true
                 ? '${_results[i].extra['otg']} громада'
                 : null,
@@ -565,7 +589,9 @@ class _Crumb extends StatelessWidget {
         ),
         child: Row(mainAxisSize: MainAxisSize.min, children: [
           Flexible(
-            child: Text(text, overflow: TextOverflow.ellipsis, style: body(13.5, color: p.ink)),
+            child: Text(text,
+                overflow: TextOverflow.ellipsis,
+                style: body(13.5, color: p.ink)),
           ),
           const SizedBox(width: 4),
           Icon(CupertinoIcons.xmark, size: 12, color: p.muted),
@@ -602,7 +628,8 @@ class QueuePickScreen extends StatelessWidget {
       body: SafeArea(
         bottom: false,
         child: ListView(
-          physics: const BouncingScrollPhysics(parent: AlwaysScrollableScrollPhysics()),
+          physics: const BouncingScrollPhysics(
+              parent: AlwaysScrollableScrollPhysics()),
           padding: const EdgeInsets.fromLTRB(0, 0, 0, 40),
           children: [
             const _TopBar(),
@@ -637,8 +664,10 @@ class QueuePickScreen extends StatelessWidget {
                         Icon(CupertinoIcons.search, size: 16, color: p.ink),
                         const SizedBox(width: 6),
                         Text('Не знаю чергу — знайти за адресою',
-                            style: body(15.5, weight: FontWeight.w600, color: p.ink)
-                                .copyWith(decoration: TextDecoration.underline)),
+                            style: body(15.5,
+                                    weight: FontWeight.w600, color: p.ink)
+                                .copyWith(
+                                    decoration: TextDecoration.underline)),
                       ]),
                     ),
                   ],
@@ -654,7 +683,8 @@ class QueuePickScreen extends StatelessWidget {
                         for (final q in queues)
                           Pressable(
                             onTap: () async {
-                              final a = SavedAddress(oblastId: oblast.id, path: path, queue: q);
+                              final a = SavedAddress(
+                                  oblastId: oblast.id, path: path, queue: q);
                               Navigator.pop(context, a);
                             },
                             child: Container(
@@ -667,7 +697,8 @@ class QueuePickScreen extends StatelessWidget {
                                 border: Border.all(color: p.line),
                               ),
                               child: Text(queueShort(q),
-                                  style: display(17, weight: FontWeight.w500, color: p.ink)),
+                                  style: display(17,
+                                      weight: FontWeight.w500, color: p.ink)),
                             ),
                           ),
                       ],
@@ -687,7 +718,8 @@ class QueuePickScreen extends StatelessWidget {
 // Знайдена черга: показуємо її перед збереженням
 
 class QueueFoundScreen extends StatelessWidget {
-  const QueueFoundScreen({super.key, required this.oblast, required this.address});
+  const QueueFoundScreen(
+      {super.key, required this.oblast, required this.address});
   final Oblast oblast;
   final SavedAddress address;
 
@@ -713,7 +745,8 @@ class QueueFoundScreen extends StatelessWidget {
               Text('Ваша $word', style: display(26, color: p.ink)),
               const SizedBox(height: 8),
               Container(
-                padding: const EdgeInsets.symmetric(horizontal: 28, vertical: 18),
+                padding:
+                    const EdgeInsets.symmetric(horizontal: 28, vertical: 18),
                 decoration: BoxDecoration(
                   color: p.light,
                   borderRadius: BorderRadius.circular(24),
@@ -736,8 +769,11 @@ class QueueFoundScreen extends StatelessWidget {
                   width: double.infinity,
                   padding: const EdgeInsets.symmetric(vertical: 16),
                   alignment: Alignment.center,
-                  decoration: BoxDecoration(color: p.ink, borderRadius: BorderRadius.circular(16)),
-                  child: Text('Зберегти', style: body(16.5, weight: FontWeight.w600, color: p.paper)),
+                  decoration: BoxDecoration(
+                      color: p.ink, borderRadius: BorderRadius.circular(16)),
+                  child: Text('Зберегти',
+                      style:
+                          body(16.5, weight: FontWeight.w600, color: p.paper)),
                 ),
               ),
               const SizedBox(height: 10),
@@ -747,7 +783,8 @@ class QueueFoundScreen extends StatelessWidget {
                   width: double.infinity,
                   padding: const EdgeInsets.symmetric(vertical: 14),
                   alignment: Alignment.center,
-                  child: Text('Обрати інший будинок', style: body(15.5, color: p.ink)),
+                  child: Text('Обрати інший будинок',
+                      style: body(15.5, color: p.ink)),
                 ),
               ),
             ],

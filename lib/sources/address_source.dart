@@ -175,8 +175,7 @@ class YasnoAddressSource extends AddressSource {
   @override
   late final List<AddressLevel> levels = [
     if (oblast.hasCities)
-      const AddressLevel('Населений пункт', 'Наприклад: Дніпро',
-          minQuery: 3),
+      const AddressLevel('Населений пункт', 'Наприклад: Дніпро', minQuery: 3),
     AddressLevel('Вулиця', 'Наприклад: Хрещатик',
         minQuery: oblast.hasCities ? 0 : 3),
     houseLevel,
@@ -199,8 +198,7 @@ class YasnoAddressSource extends AddressSource {
           return _api.streets(oblast, _city(chosen), '');
         }
         return sortByRelevance(
-            await smartSearch(
-                q, (v) => _api.streets(oblast, _city(chosen), v)),
+            await smartSearch(q, (v) => _api.streets(oblast, _city(chosen), v)),
             normalizeQuery(q));
       default:
         return filterHouses(
@@ -246,8 +244,8 @@ class DtekAddressSource extends AddressSource {
           return const [AddressOption('', 'Без вулиці')];
         }
         list.sort();
-        return filterBy([for (final s in list) AddressOption(s, s)],
-                (o) => o.label, q)
+        return filterBy(
+                [for (final s in list) AddressOption(s, s)], (o) => o.label, q)
             .take(150)
             .toList();
       default:

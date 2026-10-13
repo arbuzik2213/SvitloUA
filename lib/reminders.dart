@@ -15,13 +15,13 @@ class Reminder {
   const Reminder(this.id, this.at, this.title, this.body);
 }
 
-/// Що і коли нагадати: за [leadMinutes] до кожного відключення в найближчі
-/// 2 доби і (якщо [whenBack]) у момент, коли світло мають повернути.
-/// iOS тримає не більше 64 нагадувань — беремо найближчі.
+/// Що і коли нагадати в найближчі 2 доби: за кожну хвилину з [leads]
+/// до відключення (0 — у момент відключення) і, якщо [whenBack], коли
+/// світло мають увімкнути. iOS тримає не більше 64 нагадувань — беремо найближчі.
 List<Reminder> planReminders(
   List<(Place, RegionSchedule)> items, {
   required int now,
-  required int leadMinutes,
+  required Set<int> leads,
   required bool whenBack,
   int limit = 60,
 }) {
@@ -29,26 +29,26 @@ List<Reminder> planReminders(
   for (final (place, s) in items) {
     final q = place.address?.queue;
     if (q == null || !s.queueNames.containsKey(q)) continue;
+    final queue = 'черга ${queueShort(q)}';
     for (final iv in s.intervalsFor(q)) {
-      if (iv.power != Power.off) continue;
-      final remindAt = iv.start - leadMinutes * 60;
-      if (iv.start > now + 2 * 86400) continue;
-      if (remindAt > now) {
-        out.add(Reminder(
-          0,
-          remindAt,
-          '${place.name}: о ${kyivTime(iv.start)} вимкнуть світло',
-          'Черга ${queueShort(q)} · без світла ${formatDuration(iv.end - iv.start)}, '
-              'до ${kyivTime(iv.end)}',
-        ));
+      if (iv.power != Power.off || iv.start > now + 2 * 86400) continue;
+      final until =
+          'без світла до ${kyivTime(iv.end)} (${formatDuration(iv.end - iv.start)})';
+      for (final lead in leads) {
+        final at = iv.start - lead * 60;
+        if (at <= now) continue;
+        out.add(lead == 0
+            ? Reminder(0, at, '${place.name}: вимикають світло',
+                'Зараз за графіком · $queue · $until')
+            : Reminder(
+                0,
+                at,
+                '${place.name}: через ${_leadText(lead)} вимкнуть світло',
+                'О ${kyivTime(iv.start)} · $queue · $until'));
       }
       if (whenBack && iv.end > now && iv.end < now + 2 * 86400) {
-        out.add(Reminder(
-          0,
-          iv.end,
-          '${place.name}: світло мають увімкнути',
-          'Черга ${queueShort(q)} · за графіком о ${kyivTime(iv.end)}',
-        ));
+        out.add(Reminder(0, iv.end, '${place.name}: світло мають увімкнути',
+            '$queue · за графіком о ${kyivTime(iv.end)}'));
       }
     }
   }
@@ -58,6 +58,8 @@ List<Reminder> planReminders(
       Reminder(1000 + i, out[i].at, out[i].title, out[i].body),
   ];
 }
+
+String _leadText(int minutes) => minutes == 60 ? '1 годину' : '$minutes хв';
 
 /// Планує локальні нагадування на телефоні (без сервера).
 class Reminders {
@@ -94,8 +96,8 @@ class Reminders {
     await _init();
     final android = _plugin.resolvePlatformSpecificImplementation<
         AndroidFlutterLocalNotificationsPlugin>();
-    final ios = _plugin
-        .resolvePlatformSpecificImplementation<IOSFlutterLocalNotificationsPlugin>();
+    final ios = _plugin.resolvePlatformSpecificImplementation<
+        IOSFlutterLocalNotificationsPlugin>();
     final ok = await android?.requestNotificationsPermission() ??
         await ios?.requestPermissions(alert: true, sound: true, badge: false);
     return ok ?? false;
@@ -121,11 +123,12 @@ class Reminders {
     if (!s.remind) return;
     final now = DateTime.now().millisecondsSinceEpoch ~/ 1000;
     for (final r in planReminders(items,
-        now: now, leadMinutes: s.leadMinutes, whenBack: s.remindBack)) {
+        now: now, leads: s.leads, whenBack: s.remindBack)) {
       try {
         await _plugin.zonedSchedule(
           id: r.id,
-          scheduledDate: tz.TZDateTime.fromMillisecondsSinceEpoch(tz.UTC, r.at * 1000),
+          scheduledDate:
+              tz.TZDateTime.fromMillisecondsSinceEpoch(tz.UTC, r.at * 1000),
           notificationDetails: _details,
           // Неточний будильник: не потребує окремого дозволу на Android 14+,
           // зсув — до кількох хвилин.

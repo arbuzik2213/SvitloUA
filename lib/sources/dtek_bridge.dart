@@ -141,7 +141,8 @@ new Promise((resolve, reject) => {
   /// Файл із сайту, який не пускає звичайні HTTP-клієнти (Чернігівобленерго
   /// відповідає лише браузерам): відкриваємо сторінку сайту й завантажуємо
   /// файл зсередини неї.
-  Future<Uint8List> fetchBytes(String pageUrl, String fileUrl) => _locked(() async {
+  Future<Uint8List> fetchBytes(String pageUrl, String fileUrl) =>
+      _locked(() async {
         if (!supported) throw UnsupportedError('невидимий браузер недоступний');
         _url = pageUrl;
         _ready = false;

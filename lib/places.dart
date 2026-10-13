@@ -24,7 +24,11 @@ class Place {
 
   Oblast? get oblast => oblastById(oblastId);
 
-  Place copyWith({String? name, String? oblastId, SavedAddress? address, bool clearAddress = false}) =>
+  Place copyWith(
+          {String? name,
+          String? oblastId,
+          SavedAddress? address,
+          bool clearAddress = false}) =>
       Place(
         id: id,
         name: name ?? this.name,
@@ -45,7 +49,8 @@ class Place {
         oblastId: '${j['oblastId']}',
         address: j['address'] == null
             ? null
-            : SavedAddress.fromJson(Map<String, dynamic>.from(j['address'] as Map)),
+            : SavedAddress.fromJson(
+                Map<String, dynamic>.from(j['address'] as Map)),
       );
 }
 
@@ -68,7 +73,8 @@ class PlaceStore extends ChangeNotifier {
     if (s != null) {
       try {
         _places = [
-          for (final p in jsonDecode(s) as List) Place.fromJson(Map<String, dynamic>.from(p as Map)),
+          for (final p in jsonDecode(s) as List)
+            Place.fromJson(Map<String, dynamic>.from(p as Map)),
         ];
       } catch (_) {
         _places = const [];
@@ -78,7 +84,9 @@ class PlaceStore extends ChangeNotifier {
       final old = await SavedAddress.load();
       final oblastId = old?.oblastId ?? await SavedOblast.load();
       if (oblastId != null && oblastById(oblastId) != null) {
-        _places = [Place(id: _newId(), name: 'Дім', oblastId: oblastId, address: old)];
+        _places = [
+          Place(id: _newId(), name: 'Дім', oblastId: oblastId, address: old)
+        ];
         await _save();
       }
     }
@@ -88,8 +96,12 @@ class PlaceStore extends ChangeNotifier {
 
   Place? byId(String id) => _places.where((p) => p.id == id).firstOrNull;
 
-  Future<Place> add({required String name, required String oblastId, SavedAddress? address}) async {
-    final p = Place(id: _newId(), name: name, oblastId: oblastId, address: address);
+  Future<Place> add(
+      {required String name,
+      required String oblastId,
+      SavedAddress? address}) async {
+    final p =
+        Place(id: _newId(), name: name, oblastId: oblastId, address: address);
     _places = [..._places, p];
     await _save();
     notifyListeners();
@@ -119,10 +131,12 @@ class PlaceStore extends ChangeNotifier {
 
   Future<void> _save() async {
     final prefs = await SharedPreferences.getInstance();
-    await prefs.setString(_key, jsonEncode([for (final p in _places) p.toJson()]));
+    await prefs.setString(
+        _key, jsonEncode([for (final p in _places) p.toJson()]));
   }
 
-  static String _newId() => DateTime.now().microsecondsSinceEpoch.toRadixString(36);
+  static String _newId() =>
+      DateTime.now().microsecondsSinceEpoch.toRadixString(36);
 }
 
 /// Налаштування застосунку.
@@ -133,7 +147,7 @@ class Settings extends ChangeNotifier {
   ThemeModeSetting _theme = ThemeModeSetting.system;
   bool _showTomorrow = true;
   bool _remind = false;
-  int _leadMinutes = 30;
+  Set<int> _leads = {60, 30, 10, 0};
   bool _remindBack = false;
 
   ThemeModeSetting get theme => _theme;
@@ -142,18 +156,20 @@ class Settings extends ChangeNotifier {
   /// Нагадувати перед відключенням.
   bool get remind => _remind;
 
-  /// За скільки хвилин до відключення.
-  int get leadMinutes => _leadMinutes;
+  /// За скільки хвилин до відключення нагадувати (0 — у момент відключення).
+  Set<int> get leads => _leads;
 
   /// Також повідомляти, коли світло мають увімкнути.
   bool get remindBack => _remindBack;
 
   Future<void> load() async {
     final prefs = await SharedPreferences.getInstance();
-    _theme = ThemeModeSetting.values.byName(prefs.getString('theme') ?? 'system');
+    _theme =
+        ThemeModeSetting.values.byName(prefs.getString('theme') ?? 'system');
     _showTomorrow = prefs.getBool('show_tomorrow') ?? true;
     _remind = prefs.getBool('remind') ?? false;
-    _leadMinutes = prefs.getInt('remind_lead') ?? 30;
+    final saved = prefs.getStringList('remind_leads');
+    if (saved != null) _leads = saved.map(int.parse).toSet();
     _remindBack = prefs.getBool('remind_back') ?? false;
     notifyListeners();
   }
@@ -176,10 +192,13 @@ class Settings extends ChangeNotifier {
     await (await SharedPreferences.getInstance()).setBool('remind', v);
   }
 
-  Future<void> setLeadMinutes(int v) async {
-    _leadMinutes = v;
+  /// Вмикає/вимикає одне з нагадувань (за 60/30/10 хв або в момент відключення).
+  Future<void> toggleLead(int minutes) async {
+    _leads = {..._leads};
+    if (!_leads.remove(minutes)) _leads.add(minutes);
     notifyListeners();
-    await (await SharedPreferences.getInstance()).setInt('remind_lead', v);
+    await (await SharedPreferences.getInstance())
+        .setStringList('remind_leads', [for (final m in _leads) '$m']);
   }
 
   Future<void> setRemindBack(bool v) async {

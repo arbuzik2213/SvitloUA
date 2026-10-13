@@ -10,7 +10,7 @@ import '../widgets/pressable.dart';
 class SettingsScreen extends StatelessWidget {
   const SettingsScreen({super.key});
 
-  static const version = '1.5.0';
+  static const version = '1.6.0';
 
   @override
   Widget build(BuildContext context) {
@@ -124,7 +124,8 @@ class SettingsScreen extends StatelessWidget {
               section('Нагадування', [
                 row(
                   'Нагадувати перед відключенням',
-                  subtitle: 'Сповіщення на телефоні за графіком ваших місць',
+                  subtitle:
+                      'Сповіщення на телефоні за графіком усіх ваших місць',
                   trailing: CupertinoSwitch(
                     value: s.remind,
                     activeTrackColor: p.light,
@@ -151,40 +152,57 @@ class SettingsScreen extends StatelessWidget {
                   ),
                 ),
                 if (s.remind) ...[
-                  Column(
+                  Container(
+                    width: double.infinity,
+                    padding: const EdgeInsets.fromLTRB(16, 12, 16, 14),
+                    child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        Padding(
-                          padding: const EdgeInsets.fromLTRB(16, 12, 16, 4),
-                          child: Text('За скільки нагадати',
-                              style: body(14, color: p.muted)),
-                        ),
-                        Padding(
-                          padding: const EdgeInsets.fromLTRB(12, 4, 12, 12),
-                          child: SizedBox(
-                            width: double.infinity,
-                            child: CupertinoSlidingSegmentedControl<int>(
-                              groupValue: s.leadMinutes,
-                              backgroundColor: p.line.withValues(alpha: 0.6),
-                              thumbColor: p.paper,
-                              children: {
-                                for (final m in const [15, 30, 60])
-                                  m: Padding(
-                                    padding:
-                                        const EdgeInsets.symmetric(vertical: 8),
-                                    child: Text(m == 60 ? '1 год' : '$m хв',
-                                        style: body(14,
-                                            weight: FontWeight.w500,
-                                            color: p.ink)),
-                                  ),
-                              },
-                              onValueChanged: (v) {
-                                if (v != null) s.setLeadMinutes(v);
-                              },
+                        Text('Коли нагадати (можна кілька)',
+                            style: body(14, color: p.muted)),
+                        const SizedBox(height: 10),
+                        Wrap(spacing: 8, runSpacing: 8, children: [
+                          for (final (m, t) in const [
+                            (60, 'За 1 год'),
+                            (30, 'За 30 хв'),
+                            (10, 'За 10 хв'),
+                            (0, 'Коли вимкнуть'),
+                          ])
+                            Pressable(
+                              onTap: () => s.toggleLead(m),
+                              child: Container(
+                                padding: const EdgeInsets.symmetric(
+                                    horizontal: 14, vertical: 10),
+                                decoration: BoxDecoration(
+                                  color: s.leads.contains(m)
+                                      ? p.ink
+                                      : Colors.transparent,
+                                  borderRadius: BorderRadius.circular(20),
+                                  border: Border.all(
+                                      color:
+                                          s.leads.contains(m) ? p.ink : p.line),
+                                ),
+                                child: Row(
+                                    mainAxisSize: MainAxisSize.min,
+                                    children: [
+                                      if (s.leads.contains(m)) ...[
+                                        Icon(CupertinoIcons.checkmark,
+                                            size: 14, color: p.paper),
+                                        const SizedBox(width: 6),
+                                      ],
+                                      Text(t,
+                                          style: body(14.5,
+                                              weight: FontWeight.w500,
+                                              color: s.leads.contains(m)
+                                                  ? p.paper
+                                                  : p.ink)),
+                                    ]),
+                              ),
                             ),
-                          ),
-                        ),
-                      ]),
+                        ]),
+                      ],
+                    ),
+                  ),
                   row(
                     'Коли світло повернуть',
                     subtitle: 'Сповіщення в час увімкнення за графіком',

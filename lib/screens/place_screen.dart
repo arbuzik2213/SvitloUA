@@ -87,7 +87,10 @@ class _PlaceScreenState extends State<PlaceScreen> with WidgetsBindingObserver {
 
   Future<void> _load() async {
     final oblast = _oblast;
-    if (oblast == null || _address == null || !oblast.nativeSchedule || _loading) {
+    if (oblast == null ||
+        _address == null ||
+        !oblast.nativeSchedule ||
+        _loading) {
       return;
     }
     final address = _address;
@@ -114,7 +117,9 @@ class _PlaceScreenState extends State<PlaceScreen> with WidgetsBindingObserver {
     final r = await pickAddress(context);
     if (r == null || _place == null) return;
     final updated = _place!.copyWith(
-        oblastId: r.oblast.id, address: r.address, clearAddress: r.address == null);
+        oblastId: r.oblast.id,
+        address: r.address,
+        clearAddress: r.address == null);
     await PlaceStore.instance.update(updated);
     setState(() {
       _place = updated;
@@ -180,9 +185,12 @@ class _PlaceScreenState extends State<PlaceScreen> with WidgetsBindingObserver {
       context: context,
       builder: (c) => CupertinoAlertDialog(
         title: Text('Видалити «${_place?.name}»?'),
-        content: const Text('Графік зникне зі списку. Додати його можна знову.'),
+        content:
+            const Text('Графік зникне зі списку. Додати його можна знову.'),
         actions: [
-          CupertinoDialogAction(child: const Text('Скасувати'), onPressed: () => Navigator.pop(c, false)),
+          CupertinoDialogAction(
+              child: const Text('Скасувати'),
+              onPressed: () => Navigator.pop(c, false)),
           CupertinoDialogAction(
               isDestructiveAction: true,
               child: const Text('Видалити'),
@@ -246,7 +254,8 @@ class _PlaceScreenState extends State<PlaceScreen> with WidgetsBindingObserver {
             onTap: _menu,
             child: Padding(
               padding: const EdgeInsets.all(8),
-              child: Icon(CupertinoIcons.ellipsis_circle, color: p.ink, size: 24),
+              child:
+                  Icon(CupertinoIcons.ellipsis_circle, color: p.ink, size: 24),
             ),
           ),
         ]),
@@ -272,7 +281,9 @@ class _PlaceScreenState extends State<PlaceScreen> with WidgetsBindingObserver {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text((_place?.name ?? (hasLine ? 'Адреса' : 'Область')).toUpperCase(),
+                  Text(
+                      (_place?.name ?? (hasLine ? 'Адреса' : 'Область'))
+                          .toUpperCase(),
                       style: label(p.muted)),
                   const SizedBox(height: 4),
                   Row(children: [
@@ -436,19 +447,25 @@ class _PlaceScreenState extends State<PlaceScreen> with WidgetsBindingObserver {
         const SizedBox(height: 6),
         for (final n in news.take(8))
           Pressable(
-            onTap: () => Navigator.push(
-                context, MaterialPageRoute(builder: (_) => ArticleScreen(item: n))),
+            onTap: () => Navigator.push(context,
+                MaterialPageRoute(builder: (_) => ArticleScreen(item: n))),
             child: Container(
               padding: const EdgeInsets.symmetric(vertical: 14),
-              decoration: BoxDecoration(border: Border(bottom: BorderSide(color: p.line))),
+              decoration: BoxDecoration(
+                  border: Border(bottom: BorderSide(color: p.line))),
               child: Row(children: [
                 Expanded(
-                  child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                    if (n.date != null)
-                      Text(kyivDateWithYear(n.date!), style: body(12.5, color: p.muted)),
-                    const SizedBox(height: 2),
-                    Text(n.title, style: body(15.5, weight: FontWeight.w500, color: p.ink)),
-                  ]),
+                  child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        if (n.date != null)
+                          Text(kyivDateWithYear(n.date!),
+                              style: body(12.5, color: p.muted)),
+                        const SizedBox(height: 2),
+                        Text(n.title,
+                            style: body(15.5,
+                                weight: FontWeight.w500, color: p.ink)),
+                      ]),
                 ),
                 Icon(CupertinoIcons.chevron_right, size: 15, color: p.muted),
               ]),
@@ -461,11 +478,14 @@ class _PlaceScreenState extends State<PlaceScreen> with WidgetsBindingObserver {
     return [
       const SizedBox(height: 28),
       Text(
-        r.notice == null ? 'Зараз відключень\nза адресою немає' : 'Є відключення',
+        r.notice == null
+            ? 'Зараз відключень\nза адресою немає'
+            : 'Є відключення',
         style: display(26, color: p.ink),
       ),
       const SizedBox(height: 12),
-      if (oblast.note != null) Text(oblast.note!, style: body(15, color: p.muted)),
+      if (oblast.note != null)
+        Text(oblast.note!, style: body(15, color: p.muted)),
     ];
   }
 

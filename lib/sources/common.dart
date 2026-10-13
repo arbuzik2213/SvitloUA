@@ -107,21 +107,45 @@ String decodeCp1251(List<int> bytes) {
 
 final _tag = RegExp(r'<[^>]+>');
 // Рядкові теги прибираємо без пробілу: на сайтах трапляється «10<span>:00».
-final _inlineTag = RegExp(r'</?(span|b|strong|i|em|u|a|font|sup|sub)(\s[^>]*)?>', caseSensitive: false);
-final _blockEnd = RegExp(r'</(p|div|li|h\d|tr|td|th|br)\s*>|<br\s*/?>', caseSensitive: false);
+final _inlineTag = RegExp(
+    r'</?(span|b|strong|i|em|u|a|font|sup|sub)(\s[^>]*)?>',
+    caseSensitive: false);
+final _blockEnd =
+    RegExp(r'</(p|div|li|h\d|tr|td|th|br)\s*>|<br\s*/?>', caseSensitive: false);
 final _scripts = RegExp(r'<(script|style)[\s\S]*?</\1>', caseSensitive: false);
 
 const _entities = {
-  'nbsp': ' ', 'amp': '&', 'quot': '"', 'apos': "'", 'lt': '<', 'gt': '>',
-  'laquo': '«', 'raquo': '»', 'bdquo': '„', 'ldquo': '“', 'rdquo': '”',
-  'lsquo': '‘', 'rsquo': '’', 'mdash': '—', 'ndash': '–', 'hellip': '…',
-  'middot': '·', 'bull': '•', 'deg': '°', 'times': '×', 'minus': '−', 'shy': '',
+  'nbsp': ' ',
+  'amp': '&',
+  'quot': '"',
+  'apos': "'",
+  'lt': '<',
+  'gt': '>',
+  'laquo': '«',
+  'raquo': '»',
+  'bdquo': '„',
+  'ldquo': '“',
+  'rdquo': '”',
+  'lsquo': '‘',
+  'rsquo': '’',
+  'mdash': '—',
+  'ndash': '–',
+  'hellip': '…',
+  'middot': '·',
+  'bull': '•',
+  'deg': '°',
+  'times': '×',
+  'minus': '−',
+  'shy': '',
 };
 
 String htmlUnescape(String s) => s
-    .replaceAllMapped(RegExp(r'&([a-zA-Z]+);?'), (m) => _entities[m[1]!.toLowerCase()] ?? m[0]!)
-    .replaceAllMapped(RegExp(r'&#(\d+);'), (m) => String.fromCharCode(int.parse(m[1]!)))
-    .replaceAllMapped(RegExp(r'&#x([0-9a-fA-F]+);'), (m) => String.fromCharCode(int.parse(m[1]!, radix: 16)));
+    .replaceAllMapped(RegExp(r'&([a-zA-Z]+);?'),
+        (m) => _entities[m[1]!.toLowerCase()] ?? m[0]!)
+    .replaceAllMapped(
+        RegExp(r'&#(\d+);'), (m) => String.fromCharCode(int.parse(m[1]!)))
+    .replaceAllMapped(RegExp(r'&#x([0-9a-fA-F]+);'),
+        (m) => String.fromCharCode(int.parse(m[1]!, radix: 16)));
 
 /// HTML → текст із переносами рядків на місці блоків.
 String htmlToText(String html) {
@@ -144,23 +168,28 @@ String cellText(String html) =>
 
 /// Усі `<tr>` таблиці як списки сирих HTML-клітинок.
 List<List<String>> tableRows(String tableHtml) => [
-      for (final tr in RegExp(r'<tr[\s\S]*?</tr>', caseSensitive: false).allMatches(tableHtml))
+      for (final tr in RegExp(r'<tr[\s\S]*?</tr>', caseSensitive: false)
+          .allMatches(tableHtml))
         [
-          for (final td in RegExp(r'<t[dh]([^>]*)>([\s\S]*?)</t[dh]>', caseSensitive: false)
+          for (final td in RegExp(r'<t[dh]([^>]*)>([\s\S]*?)</t[dh]>',
+                  caseSensitive: false)
               .allMatches(tr[0]!))
             td[0]!,
         ],
     ];
 
 List<String> htmlTables(String html) => [
-      for (final m in RegExp(r'<table[\s\S]*?</table>', caseSensitive: false).allMatches(html)) m[0]!,
+      for (final m in RegExp(r'<table[\s\S]*?</table>', caseSensitive: false)
+          .allMatches(html))
+        m[0]!,
     ];
 
 // ---------------------------------------------------------------------------
 // Дати та час (Київ)
 
-int _kyivOffsetSeconds(int unix) =>
-    toKyiv(unix).difference(DateTime.fromMillisecondsSinceEpoch(unix * 1000, isUtc: true)).inSeconds;
+int _kyivOffsetSeconds(int unix) => toKyiv(unix)
+    .difference(DateTime.fromMillisecondsSinceEpoch(unix * 1000, isUtc: true))
+    .inSeconds;
 
 /// Північ за Києвом для календарної дати, секунди Unix.
 int kyivMidnight(int year, int month, int day) {
@@ -174,18 +203,33 @@ int kyivToday([int? now]) {
 }
 
 const _monthsGen = [
-  'січня', 'лютого', 'березня', 'квітня', 'травня', 'червня',
-  'липня', 'серпня', 'вересня', 'жовтня', 'листопада', 'грудня',
+  'січня',
+  'лютого',
+  'березня',
+  'квітня',
+  'травня',
+  'червня',
+  'липня',
+  'серпня',
+  'вересня',
+  'жовтня',
+  'листопада',
+  'грудня',
 ];
 
 /// Знаходить дату в тексті: «13 жовтня», «13.10.2026», «13-10-2026», «2026-10-13».
 int? findKyivDate(String text, {int? now}) {
   final nowK = toKyiv(now ?? DateTime.now().millisecondsSinceEpoch ~/ 1000);
   var m = RegExp(r'(\d{4})-(\d{1,2})-(\d{1,2})').firstMatch(text);
-  if (m != null) return kyivMidnight(int.parse(m[1]!), int.parse(m[2]!), int.parse(m[3]!));
+  if (m != null) {
+    return kyivMidnight(int.parse(m[1]!), int.parse(m[2]!), int.parse(m[3]!));
+  }
   m = RegExp(r'(\d{1,2})[.\-/](\d{1,2})[.\-/](\d{4})').firstMatch(text);
-  if (m != null) return kyivMidnight(int.parse(m[3]!), int.parse(m[2]!), int.parse(m[1]!));
-  m = RegExp('(\\d{1,2})\\s+(${_monthsGen.join('|')})', caseSensitive: false).firstMatch(text);
+  if (m != null) {
+    return kyivMidnight(int.parse(m[3]!), int.parse(m[2]!), int.parse(m[1]!));
+  }
+  m = RegExp('(\\d{1,2})\\s+(${_monthsGen.join('|')})', caseSensitive: false)
+      .firstMatch(text);
   if (m != null) {
     final month = _monthsGen.indexOf(m[2]!.toLowerCase()) + 1;
     var year = nowK.year;
@@ -257,7 +301,8 @@ Map<String, List<Span>> parseQueueLines(String text) {
     final q = '${int.parse(m[1]!)}.${m[2]}';
     final rest = m[3]!;
     final maybe = RegExp(r'можлив', caseSensitive: false).hasMatch(rest);
-    (result['GPV$q'] ??= []).addAll(spansInText(rest, maybe ? Power.maybe : Power.off));
+    (result['GPV$q'] ??= [])
+        .addAll(spansInText(rest, maybe ? Power.maybe : Power.off));
   }
   return result;
 }
@@ -276,7 +321,8 @@ RegionSchedule scheduleFromSpans(
     // Старі графіки (сайт ще показує липневий) не показуємо.
     if (day < today) return;
     days[day] = {
-      for (final e in queues.entries) e.key: DaySchedule(day, slotsFromSpans(e.value)),
+      for (final e in queues.entries)
+        e.key: DaySchedule(day, slotsFromSpans(e.value)),
     };
     allQueues.addAll(queues.keys);
   });
@@ -294,13 +340,24 @@ RegionSchedule scheduleFromSpans(
 
 /// Стандартні підчерги 1.1 … 6.2.
 const standardQueues = [
-  'GPV1.1', 'GPV1.2', 'GPV2.1', 'GPV2.2', 'GPV3.1', 'GPV3.2',
-  'GPV4.1', 'GPV4.2', 'GPV5.1', 'GPV5.2', 'GPV6.1', 'GPV6.2',
+  'GPV1.1',
+  'GPV1.2',
+  'GPV2.1',
+  'GPV2.2',
+  'GPV3.1',
+  'GPV3.2',
+  'GPV4.1',
+  'GPV4.2',
+  'GPV5.1',
+  'GPV5.2',
+  'GPV6.1',
+  'GPV6.2',
 ];
 
 /// «3 черга 1 підчерга» / «підчерги: 6.1» / «3.1» → GPV3.1.
 String? queueFromText(String text) {
-  var m = RegExp(r'(\d+)\s*черг\w*\D{0,5}(\d+)\s*підчерг', caseSensitive: false).firstMatch(text);
+  var m = RegExp(r'(\d+)\s*черг\w*\D{0,5}(\d+)\s*підчерг', caseSensitive: false)
+      .firstMatch(text);
   if (m != null) return 'GPV${int.parse(m[1]!)}.${int.parse(m[2]!)}';
   m = RegExp(r'(?<![\d.])(\d{1,2})\.(\d)(?![\d])').firstMatch(text);
   if (m != null) return 'GPV${int.parse(m[1]!)}.${m[2]}';

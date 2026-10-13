@@ -87,7 +87,8 @@ class SavedAddress {
     if (s == null) return null;
     try {
       final j = jsonDecode(s) as Map<String, dynamic>;
-      AddressOption opt(dynamic o) => AddressOption.fromJson(Map<String, dynamic>.from(o as Map));
+      AddressOption opt(dynamic o) =>
+          AddressOption.fromJson(Map<String, dynamic>.from(o as Map));
       return SavedAddress(
         oblastId: '${j['oblastId']}',
         path: [
