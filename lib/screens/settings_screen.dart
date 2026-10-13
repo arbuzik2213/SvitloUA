@@ -3,13 +3,14 @@ import 'package:flutter/material.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import '../places.dart';
+import '../reminders.dart';
 import '../theme.dart';
 import '../widgets/pressable.dart';
 
 class SettingsScreen extends StatelessWidget {
   const SettingsScreen({super.key});
 
-  static const version = '1.4.0';
+  static const version = '1.5.0';
 
   @override
   Widget build(BuildContext context) {
@@ -113,6 +114,72 @@ class SettingsScreen extends StatelessWidget {
                     ),
                   ),
                 ),
+              ]),
+              section('Нагадування', [
+                row(
+                  'Нагадувати перед відключенням',
+                  subtitle: 'Сповіщення на телефоні за графіком ваших місць',
+                  trailing: CupertinoSwitch(
+                    value: s.remind,
+                    activeTrackColor: p.light,
+                    onChanged: (v) async {
+                      if (v && !await Reminders.instance.requestPermission()) {
+                        if (!context.mounted) return;
+                        showCupertinoDialog<void>(
+                          context: context,
+                          builder: (c) => CupertinoAlertDialog(
+                            title: const Text('Сповіщення вимкнені'),
+                            content: const Text(
+                                'Дозвольте сповіщення для «Світло» в налаштуваннях телефону.'),
+                            actions: [
+                              CupertinoDialogAction(
+                                  child: const Text('OK'), onPressed: () => Navigator.pop(c)),
+                            ],
+                          ),
+                        );
+                        return;
+                      }
+                      await s.setRemind(v);
+                    },
+                  ),
+                ),
+                if (s.remind) ...[
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(16, 12, 16, 4),
+                    child: Text('За скільки нагадати', style: body(14, color: p.muted)),
+                  ),
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(12, 4, 12, 12),
+                    child: SizedBox(
+                      width: double.infinity,
+                      child: CupertinoSlidingSegmentedControl<int>(
+                        groupValue: s.leadMinutes,
+                        backgroundColor: p.line.withValues(alpha: 0.6),
+                        thumbColor: p.paper,
+                        children: {
+                          for (final m in const [15, 30, 60])
+                            m: Padding(
+                              padding: const EdgeInsets.symmetric(vertical: 8),
+                              child: Text(m == 60 ? '1 год' : '$m хв',
+                                  style: body(14, weight: FontWeight.w500, color: p.ink)),
+                            ),
+                        },
+                        onValueChanged: (v) {
+                          if (v != null) s.setLeadMinutes(v);
+                        },
+                      ),
+                    ),
+                  ),
+                  row(
+                    'Коли світло повернуть',
+                    subtitle: 'Сповіщення в час увімкнення за графіком',
+                    trailing: CupertinoSwitch(
+                      value: s.remindBack,
+                      activeTrackColor: p.light,
+                      onChanged: s.setRemindBack,
+                    ),
+                  ),
+                ],
               ]),
               section('Графік', [
                 row(

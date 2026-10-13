@@ -132,14 +132,29 @@ class Settings extends ChangeNotifier {
 
   ThemeModeSetting _theme = ThemeModeSetting.system;
   bool _showTomorrow = true;
+  bool _remind = false;
+  int _leadMinutes = 30;
+  bool _remindBack = false;
 
   ThemeModeSetting get theme => _theme;
   bool get showTomorrow => _showTomorrow;
+
+  /// Нагадувати перед відключенням.
+  bool get remind => _remind;
+
+  /// За скільки хвилин до відключення.
+  int get leadMinutes => _leadMinutes;
+
+  /// Також повідомляти, коли світло мають увімкнути.
+  bool get remindBack => _remindBack;
 
   Future<void> load() async {
     final prefs = await SharedPreferences.getInstance();
     _theme = ThemeModeSetting.values.byName(prefs.getString('theme') ?? 'system');
     _showTomorrow = prefs.getBool('show_tomorrow') ?? true;
+    _remind = prefs.getBool('remind') ?? false;
+    _leadMinutes = prefs.getInt('remind_lead') ?? 30;
+    _remindBack = prefs.getBool('remind_back') ?? false;
     notifyListeners();
   }
 
@@ -153,6 +168,24 @@ class Settings extends ChangeNotifier {
     _showTomorrow = v;
     notifyListeners();
     await (await SharedPreferences.getInstance()).setBool('show_tomorrow', v);
+  }
+
+  Future<void> setRemind(bool v) async {
+    _remind = v;
+    notifyListeners();
+    await (await SharedPreferences.getInstance()).setBool('remind', v);
+  }
+
+  Future<void> setLeadMinutes(int v) async {
+    _leadMinutes = v;
+    notifyListeners();
+    await (await SharedPreferences.getInstance()).setInt('remind_lead', v);
+  }
+
+  Future<void> setRemindBack(bool v) async {
+    _remindBack = v;
+    notifyListeners();
+    await (await SharedPreferences.getInstance()).setBool('remind_back', v);
   }
 
   /// Видаляє збережені графіки (кеш), але не список місць.

@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 
 import '../models.dart';
 import '../places.dart';
+import '../reminders.dart';
 import '../regions.dart';
 import '../sources/common.dart';
 import '../sources/schedule_service.dart';
@@ -68,18 +69,42 @@ class _PlacesScreenState extends State<PlacesScreen> with WidgetsBindingObserver
   int _now = _unixNow();
   Timer? _clock;
 
+  /// Останні завантажені графіки карток — для нагадувань.
+  final _loaded = <String, RegionSchedule>{};
+  Timer? _remindDebounce;
+
+  void _onLoaded(Place place, LoadResult r) {
+    _loaded[place.id] = r.schedule;
+    _scheduleReminders();
+  }
+
+  void _scheduleReminders() {
+    _remindDebounce?.cancel();
+    _remindDebounce = Timer(const Duration(seconds: 2), () {
+      final items = [
+        for (final p in _store.places)
+          if (_loaded[p.id] != null) (p, _loaded[p.id]!),
+      ];
+      Reminders.instance.reschedule(items);
+    });
+  }
+
   static int _unixNow() => DateTime.now().millisecondsSinceEpoch ~/ 1000;
 
   @override
   void initState() {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
+    // Увімкнули/вимкнули нагадування чи змінили час — переплануємо.
+    Settings.instance.addListener(_scheduleReminders);
     _clock = Timer.periodic(const Duration(seconds: 30), (_) => setState(() => _now = _unixNow()));
   }
 
   @override
   void dispose() {
     WidgetsBinding.instance.removeObserver(this);
+    Settings.instance.removeListener(_scheduleReminders);
+    _remindDebounce?.cancel();
     _clock?.cancel();
     super.dispose();
   }
@@ -145,6 +170,7 @@ class _PlacesScreenState extends State<PlacesScreen> with WidgetsBindingObserver
                       place: places[i],
                       now: _now,
                       onTap: () => _open(places[i]),
+                      onLoaded: (r) => _onLoaded(places[i], r),
                     ),
                   ),
                 ),
@@ -242,10 +268,17 @@ class _AddButton extends StatelessWidget {
 
 /// Картка графіка: назва, адреса, чи є світло зараз і смуга дня.
 class _PlaceCard extends StatefulWidget {
-  const _PlaceCard({super.key, required this.place, required this.now, required this.onTap});
+  const _PlaceCard({
+    super.key,
+    required this.place,
+    required this.now,
+    required this.onTap,
+    required this.onLoaded,
+  });
   final Place place;
   final int now;
   final VoidCallback onTap;
+  final ValueChanged<LoadResult> onLoaded;
 
   @override
   State<_PlaceCard> createState() => _PlaceCardState();
@@ -270,6 +303,7 @@ class _PlaceCardState extends State<_PlaceCard> {
     try {
       final r = await ScheduleService().load(o, a);
       if (mounted) setState(() => _result = r);
+      widget.onLoaded(r);
     } catch (e) {
       if (mounted) setState(() => _error = 'не вдалося завантажити');
     }
