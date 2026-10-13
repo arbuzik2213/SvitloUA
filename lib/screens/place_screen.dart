@@ -347,7 +347,7 @@ class _PlaceScreenState extends State<PlaceScreen> with WidgetsBindingObserver {
       ];
     }
 
-    if (oblast.imageUrl != null) return _imageOnly(p, oblast);
+    if (oblast.imageUrl != null && _address == null) return _imageOnly(p, oblast);
     if (!oblast.nativeSchedule && !oblast.needsAddress) {
       return _officialOnly(p, oblast);
     }
@@ -376,6 +376,7 @@ class _PlaceScreenState extends State<PlaceScreen> with WidgetsBindingObserver {
           ],
         ];
       }
+      if (oblast.imageUrl != null) return _imageOnly(p, oblast);
       return [
         const SizedBox(height: 80),
         Text('Не вийшло\nзавантажити', style: display(26, color: p.ink)),

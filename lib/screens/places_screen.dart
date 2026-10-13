@@ -343,7 +343,9 @@ class _PlaceCardState extends State<_PlaceCard> {
     final o = _oblast;
     final a = widget.place.address;
     if (o == null) return ('Область не знайдено', '', p.muted, null);
-    if (o.imageUrl != null) return ('Графік картинкою', 'Відкрийте, щоб переглянути', p.muted, null);
+    if (o.imageUrl != null && (a == null || _error != null)) {
+      return ('Графік картинкою', 'Відкрийте, щоб переглянути', p.muted, null);
+    }
     if (!o.nativeSchedule || a == null) {
       return ('Графік на сайті', o.company, p.muted, null);
     }

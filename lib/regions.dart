@@ -74,8 +74,7 @@ class Oblast {
       kind == RegionKind.yasno || kind == RegionKind.dtek || (kind == RegionKind.native && addressSearch);
 
   /// Користувач обирає чергу вручну (адреса не шукається).
-  bool get manualQueue =>
-      kind == RegionKind.native && !addressSearch && imageUrl == null;
+  bool get manualQueue => kind == RegionKind.native && !addressSearch;
 
   /// Застосунок показує графік сам (а не сторінку обленерго).
   bool get nativeSchedule =>
@@ -309,11 +308,12 @@ const oblasts = <Oblast>[
     company: 'Чернігівобленерго',
     kind: RegionKind.native,
     addressSearch: false,
-    schedule: false,
     webUrl: 'https://chernihivoblenergo.com.ua/blackouts',
+    queueHelpUrl: 'https://chernihivoblenergo.com.ua/blackouts',
+    // Запасний варіант, якщо картинку не вдалося розпізнати.
     imageUrl: 'https://chernihivoblenergo.com.ua/files/other/schedule_groups.jpg',
-    note: 'Чернігівобленерго публікує години ГПВ картинкою, а чергу визначає '
-        'за особовим рахунком чи ЕІС-кодом.',
+    note: 'Чернігівобленерго публікує графік картинкою — застосунок розпізнає '
+        'її на телефоні. Чергу визначають за особовим рахунком на їхньому сайті.',
   ),
 ];
 

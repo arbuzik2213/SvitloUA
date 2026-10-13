@@ -138,6 +138,36 @@ new Promise((resolve, reject) => {
         };
       });
 
+  /// Файл із сайту, який не пускає звичайні HTTP-клієнти (Чернігівобленерго
+  /// відповідає лише браузерам): відкриваємо сторінку сайту й завантажуємо
+  /// файл зсередини неї.
+  Future<Uint8List> fetchBytes(String pageUrl, String fileUrl) => _locked(() async {
+        if (!supported) throw UnsupportedError('невидимий браузер недоступний');
+        _url = pageUrl;
+        _ready = false;
+        await controller.loadRequest(Uri.parse(pageUrl));
+        final deadline = DateTime.now().add(const Duration(seconds: 30));
+        while (DateTime.now().isBefore(deadline)) {
+          await Future<void>.delayed(const Duration(milliseconds: 700));
+          try {
+            if (await _eval("document.readyState === 'complete'",
+                    timeout: const Duration(seconds: 3)) ==
+                true) {
+              break;
+            }
+          } catch (_) {}
+        }
+        final b64 = await _eval('''
+fetch(${jsonEncode(fileUrl)}, {cache: 'no-store'})
+  .then(r => { if (!r.ok) throw new Error('HTTP ' + r.status); return r.arrayBuffer(); })
+  .then(buf => {
+    const a = new Uint8Array(buf); let s = '';
+    for (let i = 0; i < a.length; i += 0x8000) s += String.fromCharCode.apply(null, a.subarray(i, i + 0x8000));
+    return btoa(s);
+  })''', timeout: const Duration(seconds: 40));
+        return base64Decode('$b64');
+      });
+
   /// Сирі DisconSchedule.fact і DisconSchedule.preset (свіже завантаження).
   Future<Map<String, dynamic>> schedule(String url) => _locked(() async {
         await _open(url, reload: true);

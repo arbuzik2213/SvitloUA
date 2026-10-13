@@ -4,6 +4,8 @@ import '../address.dart';
 import '../models.dart';
 import 'address_source.dart';
 import 'common.dart';
+import 'dtek_bridge.dart';
+import 'ocr.dart';
 
 /// Адреса є в базі обленерго, але не входить до жодної черги ГПВ
 /// (критична інфраструктура тощо).
@@ -44,6 +46,7 @@ RegionalProvider? regionalProvider(String oblastId) => switch (oblastId) {
       'ivano-frankivsk' => _IvanoFrankivsk(),
       'zaporizhzhia' => _Zaporizhzhia(),
       'zakarpattia' => _Zakarpattia(),
+      'chernihiv' => _Chernihiv(),
       _ => null,
     };
 
@@ -1035,6 +1038,27 @@ class _Zakarpattia extends RegionalProvider {
     return scheduleFromSpans(
       {day: {for (final q in standardQueues) q: queues[q] ?? <Span>[]}},
       source: 'zakarpat.energy',
+    );
+  }
+}
+
+/// Чернігівобленерго: години ГПВ лише картинкою з плитками «1.1 → 13:30-17:00».
+/// Картинку беремо через невидимий браузер (сайт не пускає звичайні клієнти)
+/// і розпізнаємо на телефоні.
+class _Chernihiv extends RegionalProvider {
+  static const page = 'https://chernihivoblenergo.com.ua/blackouts';
+  static const image = 'https://chernihivoblenergo.com.ua/files/other/schedule_groups.jpg';
+
+  @override
+  Future<RegionSchedule> schedule(SavedAddress a) async {
+    final bytes = await DtekBridge.instance.fetchBytes(page, image);
+    final (day, queues) = parseTileSchedule(await recognizeImage(bytes));
+    if (queues.length < 6) {
+      throw Exception('не вдалося розпізнати картинку графіка');
+    }
+    return scheduleFromSpans(
+      {day ?? kyivToday(): {for (final q in standardQueues) q: queues[q] ?? <Span>[]}},
+      source: 'chernihivoblenergo.com.ua (розпізнано з картинки)',
     );
   }
 }
