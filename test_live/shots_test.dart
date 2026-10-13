@@ -14,6 +14,8 @@ import 'package:svitlo_ua/places.dart';
 import 'package:svitlo_ua/screens/place_screen.dart';
 import 'package:svitlo_ua/screens/places_screen.dart';
 import 'package:svitlo_ua/screens/settings_screen.dart';
+import 'package:svitlo_ua/screens/stats_screen.dart';
+import 'package:svitlo_ua/sources/common.dart';
 import 'package:svitlo_ua/theme.dart';
 
 Future<void> loadFont(String family, ByteData data) async {
@@ -177,5 +179,24 @@ void main() {
     await pumpReal(t, app(const PlaceScreen(placeId: 'b')));
     await expectLater(find.byType(MaterialApp), matchesGoldenFile('shots/en_place.png'));
     chosenLang = AppLang.uk;
+  });
+
+  testWidgets('stats', (t) async {
+    phone(t);
+    chosenLang = AppLang.uk;
+    final today = kyivToday();
+    final hours = [4, 7, 0, 6, 8, 3.5, 5, 6, 0, 2, 7.5, 9, 4, 3];
+    SharedPreferences.setMockInitialValues({
+      'stats_v1': jsonEncode({
+        'a': {
+          for (var i = 0; i < hours.length; i++)
+            '${today - (hours.length - 1 - i) * 86400}': (hours[i] * 3600).round(),
+        },
+      }),
+    });
+    const place = Place(id: 'a', name: 'Дім', oblastId: 'kyiv',
+        address: SavedAddress(oblastId: 'kyiv', path: [], queue: 'GPV20.1'));
+    await pumpReal(t, app(const StatsScreen(place: place)), ticks: 4);
+    await expectLater(find.byType(MaterialApp), matchesGoldenFile('shots/stats.png'));
   });
 }

@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 
 import '../models.dart';
 import '../places.dart';
+import '../stats.dart';
 import '../reminders.dart';
 import '../regions.dart';
 import '../sources/common.dart';
@@ -80,6 +81,7 @@ class _PlacesScreenState extends State<PlacesScreen>
 
   void _onLoaded(Place place, LoadResult r) {
     _loaded[place.id] = r.schedule;
+    StatsStore.instance.record(place, r.schedule);
     _scheduleReminders();
   }
 

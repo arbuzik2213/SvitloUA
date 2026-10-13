@@ -6,6 +6,7 @@ import 'package:flutter/material.dart';
 import '../address.dart';
 import '../models.dart';
 import '../places.dart';
+import '../stats.dart';
 import '../share_export.dart';
 import '../regions.dart';
 import '../sources/schedule_service.dart';
@@ -15,6 +16,7 @@ import '../widgets/dial.dart';
 import '../widgets/pressable.dart';
 import 'address_screen.dart';
 import 'all_queues_screen.dart';
+import 'stats_screen.dart';
 import 'places_screen.dart' show askPlaceName;
 import 'article_screen.dart';
 import '../sources/news.dart';
@@ -105,6 +107,7 @@ class _PlaceScreenState extends State<PlaceScreen> with WidgetsBindingObserver {
       if (!mounted || address != _address) return;
       setState(() {
         _result = result;
+        if (_place != null) StatsStore.instance.record(_place!, result.schedule);
         _now = _unixNow();
       });
     } catch (e) {
@@ -201,6 +204,7 @@ class _PlaceScreenState extends State<PlaceScreen> with WidgetsBindingObserver {
       ),
     );
     if (ok != true || _place == null) return;
+    await StatsStore.instance.forget(_place!.id);
     await PlaceStore.instance.remove(_place!.id);
     if (mounted) Navigator.pop(context);
   }
@@ -243,6 +247,15 @@ class _PlaceScreenState extends State<PlaceScreen> with WidgetsBindingObserver {
                   _addToCalendar();
                 },
                 child: Text(tr('Додати в календар'))),
+            CupertinoActionSheetAction(
+                onPressed: () {
+                  Navigator.pop(c);
+                  Navigator.push(
+                      context,
+                      MaterialPageRoute(
+                          builder: (_) => StatsScreen(place: _place!)));
+                },
+                child: Text(tr('Статистика'))),
           ],
           CupertinoActionSheetAction(
               onPressed: () {
