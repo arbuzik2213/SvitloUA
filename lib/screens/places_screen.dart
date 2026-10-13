@@ -1,0 +1,381 @@
+import 'dart:async';
+
+import 'package:flutter/cupertino.dart';
+import 'package:flutter/material.dart';
+
+import '../models.dart';
+import '../places.dart';
+import '../regions.dart';
+import '../sources/common.dart';
+import '../sources/schedule_service.dart';
+import '../theme.dart';
+import '../widgets/day_strip.dart';
+import '../widgets/pressable.dart';
+import 'address_screen.dart';
+import 'place_screen.dart';
+import 'settings_screen.dart';
+
+const _nameSuggestions = ['Дім', 'Робота', 'Батьки', 'Дача', 'Офіс'];
+
+/// Запитує назву графіка («Дім», «Робота»…). null — скасовано.
+Future<String?> askPlaceName(BuildContext context, {String? initial}) {
+  final used = PlaceStore.instance.places.map((p) => p.name).toSet();
+  final suggestion = initial ??
+      _nameSuggestions.firstWhere((n) => !used.contains(n), orElse: () => 'Графік ${used.length + 1}');
+  final controller = TextEditingController(text: suggestion)
+    ..selection = TextSelection(baseOffset: 0, extentOffset: suggestion.length);
+  return showCupertinoDialog<String>(
+    context: context,
+    builder: (c) => CupertinoAlertDialog(
+      title: Text(initial == null ? 'Як назвати графік?' : 'Нова назва'),
+      content: Padding(
+        padding: const EdgeInsets.only(top: 12),
+        child: CupertinoTextField(
+          controller: controller,
+          autofocus: true,
+          placeholder: 'Наприклад, Дім',
+          onSubmitted: (v) => Navigator.pop(c, v.trim().isEmpty ? suggestion : v.trim()),
+        ),
+      ),
+      actions: [
+        CupertinoDialogAction(child: const Text('Скасувати'), onPressed: () => Navigator.pop(c)),
+        CupertinoDialogAction(
+          isDefaultAction: true,
+          child: const Text('Зберегти'),
+          onPressed: () {
+            final v = controller.text.trim();
+            Navigator.pop(c, v.isEmpty ? suggestion : v);
+          },
+        ),
+      ],
+    ),
+  );
+}
+
+/// Головне меню: усі збережені графіки, додавання нового, налаштування.
+class PlacesScreen extends StatefulWidget {
+  const PlacesScreen({super.key});
+
+  @override
+  State<PlacesScreen> createState() => _PlacesScreenState();
+}
+
+class _PlacesScreenState extends State<PlacesScreen> with WidgetsBindingObserver {
+  final _store = PlaceStore.instance;
+
+  /// Зміна ключа змушує картки перезавантажити графіки.
+  int _generation = 0;
+  int _now = _unixNow();
+  Timer? _clock;
+
+  static int _unixNow() => DateTime.now().millisecondsSinceEpoch ~/ 1000;
+
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addObserver(this);
+    _clock = Timer.periodic(const Duration(seconds: 30), (_) => setState(() => _now = _unixNow()));
+  }
+
+  @override
+  void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    _clock?.cancel();
+    super.dispose();
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.resumed) _refresh();
+  }
+
+  Future<void> _refresh() async {
+    setState(() {
+      _generation++;
+      _now = _unixNow();
+    });
+  }
+
+  Future<void> _add() async {
+    final r = await pickAddress(context);
+    if (r == null || !mounted) return;
+    final name = await askPlaceName(context);
+    if (name == null) return;
+    await _store.add(name: name, oblastId: r.oblast.id, address: r.address);
+  }
+
+  Future<void> _open(Place p) async {
+    await Navigator.push(context, MaterialPageRoute(builder: (_) => PlaceScreen(placeId: p.id)));
+    _refresh();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final p = context.palette;
+    return ListenableBuilder(
+      listenable: _store,
+      builder: (context, _) {
+        final places = _store.places;
+        return Scaffold(
+          body: CustomScrollView(
+            physics: const BouncingScrollPhysics(parent: AlwaysScrollableScrollPhysics()),
+            slivers: [
+              SliverSafeArea(
+                bottom: false,
+                sliver: SliverToBoxAdapter(child: _header(p)),
+              ),
+              if (places.isNotEmpty) CupertinoSliverRefreshControl(onRefresh: _refresh),
+              if (!_store.loaded)
+                const SliverToBoxAdapter(
+                  child: Padding(
+                    padding: EdgeInsets.only(top: 120),
+                    child: Center(child: CupertinoActivityIndicator()),
+                  ),
+                )
+              else if (places.isEmpty)
+                SliverToBoxAdapter(child: _empty(p))
+              else
+                SliverPadding(
+                  padding: const EdgeInsets.fromLTRB(20, 8, 20, 0),
+                  sliver: SliverList.separated(
+                    itemCount: places.length,
+                    separatorBuilder: (_, __) => const SizedBox(height: 12),
+                    itemBuilder: (_, i) => _PlaceCard(
+                      key: ValueKey('${places[i].id}-$_generation-${places[i].address?.queue}'),
+                      place: places[i],
+                      now: _now,
+                      onTap: () => _open(places[i]),
+                    ),
+                  ),
+                ),
+              if (places.isNotEmpty)
+                SliverPadding(
+                  padding: const EdgeInsets.fromLTRB(20, 16, 20, 48),
+                  sliver: SliverToBoxAdapter(child: _AddButton(onTap: _add)),
+                ),
+            ],
+          ),
+        );
+      },
+    );
+  }
+
+  Widget _header(Palette p) {
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(20, 12, 12, 12),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(kyivDate(_now).toUpperCase(), style: label(p.muted)),
+                const SizedBox(height: 6),
+                Text('Світло', style: display(34, color: p.ink)),
+              ],
+            ),
+          ),
+          Pressable(
+            onTap: () => Navigator.push(
+              context,
+              MaterialPageRoute(builder: (_) => const SettingsScreen()),
+            ),
+            child: Padding(
+              padding: const EdgeInsets.all(8),
+              child: Icon(CupertinoIcons.gear, color: p.ink, size: 26),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _empty(Palette p) {
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(20, 80, 20, 0),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text('Коли вимкнуть\nсвітло', style: display(30, color: p.ink)),
+          const SizedBox(height: 12),
+          Text(
+            'Додайте графік для дому, роботи чи батьків — '
+            'застосунок сам бере його з сайту обленерго.',
+            style: body(16, color: p.muted),
+          ),
+          const SizedBox(height: 24),
+          _AddButton(onTap: _add, filled: true),
+        ],
+      ),
+    );
+  }
+}
+
+class _AddButton extends StatelessWidget {
+  const _AddButton({required this.onTap, this.filled = false});
+  final VoidCallback onTap;
+  final bool filled;
+
+  @override
+  Widget build(BuildContext context) {
+    final p = context.palette;
+    return Pressable(
+      onTap: onTap,
+      child: Container(
+        padding: const EdgeInsets.symmetric(vertical: 16),
+        decoration: BoxDecoration(
+          color: filled ? p.ink : Colors.transparent,
+          borderRadius: BorderRadius.circular(16),
+          border: Border.all(color: filled ? p.ink : p.line, width: 1.2),
+        ),
+        child: Row(mainAxisAlignment: MainAxisAlignment.center, children: [
+          Icon(CupertinoIcons.add, size: 18, color: filled ? p.paper : p.ink),
+          const SizedBox(width: 8),
+          Text('Додати графік',
+              style: body(16, weight: FontWeight.w600, color: filled ? p.paper : p.ink)),
+        ]),
+      ),
+    );
+  }
+}
+
+/// Картка графіка: назва, адреса, чи є світло зараз і смуга дня.
+class _PlaceCard extends StatefulWidget {
+  const _PlaceCard({super.key, required this.place, required this.now, required this.onTap});
+  final Place place;
+  final int now;
+  final VoidCallback onTap;
+
+  @override
+  State<_PlaceCard> createState() => _PlaceCardState();
+}
+
+class _PlaceCardState extends State<_PlaceCard> {
+  LoadResult? _result;
+  String? _error;
+
+  Oblast? get _oblast => widget.place.oblast;
+
+  @override
+  void initState() {
+    super.initState();
+    _load();
+  }
+
+  Future<void> _load() async {
+    final o = _oblast;
+    final a = widget.place.address;
+    if (o == null || a == null || !o.nativeSchedule) return;
+    try {
+      final r = await ScheduleService().load(o, a);
+      if (mounted) setState(() => _result = r);
+    } catch (e) {
+      if (mounted) setState(() => _error = 'не вдалося завантажити');
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final p = context.palette;
+    final o = _oblast;
+    final a = widget.place.address;
+    final where = [
+      if (a != null && a.hasAddress) a.line,
+      if (o != null) o.title,
+    ].join(' · ');
+
+    final (title, subtitle, color, day) = _status(p);
+
+    return Pressable(
+      onTap: widget.onTap,
+      child: Container(
+        padding: const EdgeInsets.fromLTRB(18, 16, 18, 18),
+        decoration: BoxDecoration(
+          color: p.surface,
+          borderRadius: BorderRadius.circular(20),
+          border: Border.all(color: p.line),
+        ),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(children: [
+              Expanded(
+                child: Text(widget.place.name.toUpperCase(),
+                    overflow: TextOverflow.ellipsis, style: label(p.muted)),
+              ),
+              if (a != null && a.queue.isNotEmpty && o?.nativeSchedule == true)
+                Text('черга ${queueShort(a.queue)}', style: body(13, color: p.muted)),
+            ]),
+            const SizedBox(height: 10),
+            Row(children: [
+              Container(
+                width: 12,
+                height: 12,
+                decoration: BoxDecoration(color: color, shape: BoxShape.circle),
+              ),
+              const SizedBox(width: 10),
+              Expanded(
+                child: Text(title,
+                    overflow: TextOverflow.ellipsis, style: display(21, color: p.ink)),
+              ),
+            ]),
+            const SizedBox(height: 4),
+            Padding(
+              padding: const EdgeInsets.only(left: 22),
+              child: Text(subtitle, style: body(14.5, color: p.ink)),
+            ),
+            if (day != null) ...[
+              const SizedBox(height: 14),
+              DayStrip(day: day, now: widget.now, height: 10, showHours: false),
+            ],
+            const SizedBox(height: 12),
+            Text(where,
+                maxLines: 1, overflow: TextOverflow.ellipsis, style: body(13, color: p.muted)),
+          ],
+        ),
+      ),
+    );
+  }
+
+  /// (заголовок, підзаголовок, колір крапки, графік сьогодні)
+  (String, String, Color, DaySchedule?) _status(Palette p) {
+    final o = _oblast;
+    final a = widget.place.address;
+    if (o == null) return ('Область не знайдено', '', p.muted, null);
+    if (o.imageUrl != null) return ('Графік картинкою', 'Відкрийте, щоб переглянути', p.muted, null);
+    if (!o.nativeSchedule || a == null) {
+      return ('Графік на сайті', o.company, p.muted, null);
+    }
+    if (_error != null) return ('Немає даних', _error!, p.muted, null);
+    final r = _result;
+    if (r == null) return ('Завантаження…', ' ', p.line, null);
+
+    final s = r.schedule;
+    if (!o.schedule) {
+      return r.notice == null
+          ? ('Відключень немає', 'за адресою зараз', p.light, null)
+          : ('Є відключення', r.notice!.split('\n').first, p.dark, null);
+    }
+    final today = s.days[s.today]?[a.queue] ?? s.days[kyivToday(widget.now)]?[a.queue];
+    if (s.days.isEmpty || !s.queueNames.containsKey(a.queue)) {
+      return ('Світло є', 'відключень не заплановано', p.light, today);
+    }
+    final st = QueueStatus.compute(s.intervalsFor(a.queue), widget.now);
+    final cur = st.current;
+    if (cur == null) return ('Невідомо', 'графік на зараз не опубліковано', p.muted, today);
+    final left = formatDuration(cur.end - widget.now);
+    return switch (cur.power) {
+      Power.on => (
+          'Світло є',
+          st.nextOff == null
+              ? 'відключень далі не заплановано'
+              : 'вимкнуть о ${kyivTime(st.nextOff!.start)}',
+          p.light,
+          today
+        ),
+      Power.off => ('Світла немає', 'увімкнуть о ${kyivTime(cur.end)} · ще $left', p.dark, today),
+      Power.maybe => ('Можливо вимкнуть', 'до ${kyivTime(cur.end)}', p.maybe, today),
+    };
+  }
+}

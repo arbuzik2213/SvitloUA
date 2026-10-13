@@ -1,11 +1,14 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
-import 'screens/home_screen.dart';
+import 'places.dart';
+import 'screens/places_screen.dart';
 import 'sources/dtek_bridge.dart';
 import 'theme.dart';
 
-void main() {
+Future<void> main() async {
+  WidgetsFlutterBinding.ensureInitialized();
+  await Future.wait([Settings.instance.load(), PlaceStore.instance.load()]);
   runApp(const SvitloApp());
 }
 
@@ -14,24 +17,32 @@ class SvitloApp extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return MaterialApp(
-      title: 'Світло',
-      debugShowCheckedModeBanner: false,
-      theme: buildTheme(Brightness.light),
-      darkTheme: buildTheme(Brightness.dark),
-      builder: (context, child) {
-        // Прозорий статус-бар з іконками під колір теми (на iPhone теж).
-        final dark = Theme.of(context).brightness == Brightness.dark;
-        return AnnotatedRegion<SystemUiOverlayStyle>(
-          value: (dark ? SystemUiOverlayStyle.light : SystemUiOverlayStyle.dark)
-              .copyWith(
-            statusBarColor: Colors.transparent,
-            systemNavigationBarColor: context.palette.paper,
-          ),
-          child: DtekBridgeHost(child: child!),
-        );
-      },
-      home: const HomeScreen(),
+    return ListenableBuilder(
+      listenable: Settings.instance,
+      builder: (context, _) => MaterialApp(
+        title: 'Світло',
+        debugShowCheckedModeBanner: false,
+        theme: buildTheme(Brightness.light),
+        darkTheme: buildTheme(Brightness.dark),
+        themeMode: switch (Settings.instance.theme) {
+          ThemeModeSetting.system => ThemeMode.system,
+          ThemeModeSetting.light => ThemeMode.light,
+          ThemeModeSetting.dark => ThemeMode.dark,
+        },
+        builder: (context, child) {
+          // Прозорий статус-бар з іконками під колір теми (на iPhone теж).
+          final dark = Theme.of(context).brightness == Brightness.dark;
+          return AnnotatedRegion<SystemUiOverlayStyle>(
+            value: (dark ? SystemUiOverlayStyle.light : SystemUiOverlayStyle.dark)
+                .copyWith(
+              statusBarColor: Colors.transparent,
+              systemNavigationBarColor: context.palette.paper,
+            ),
+            child: DtekBridgeHost(child: child!),
+          );
+        },
+        home: const PlacesScreen(),
+      ),
     );
   }
 }

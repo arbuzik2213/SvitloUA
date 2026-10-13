@@ -9,7 +9,9 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:svitlo_ua/address.dart';
 import 'package:svitlo_ua/regions.dart';
 import 'package:svitlo_ua/screens/address_screen.dart';
-import 'package:svitlo_ua/screens/home_screen.dart';
+import 'package:svitlo_ua/places.dart';
+import 'package:svitlo_ua/screens/places_screen.dart';
+import 'package:svitlo_ua/screens/settings_screen.dart';
 import 'package:svitlo_ua/theme.dart';
 
 Future<void> loadFont(String family, ByteData data) async {
@@ -58,16 +60,33 @@ void main() {
     await expectLater(find.byType(MaterialApp), matchesGoldenFile('shots/queue_kharkiv.png'));
   });
 
-  testWidgets('home zhytomyr', (t) async {
+  testWidgets('menu', (t) async {
     phone(t);
-    final a = SavedAddress(oblastId: 'zhytomyr', path: const [
+    final zh = SavedAddress(oblastId: 'zhytomyr', path: const [
       AddressOption('7', 'Житомирський'),
       AddressOption('16657', 'місто Житомир'),
       AddressOption('173934', 'вул. Київська'),
       AddressOption('59', '59', {'queue': 'GPV1.2'}),
     ], queue: 'GPV1.2');
-    SharedPreferences.setMockInitialValues({'address_v3': jsonEncode(a.toJson()), 'oblast_v2': 'zhytomyr'});
-    await pumpReal(t, app(const HomeScreen()));
-    await expectLater(find.byType(MaterialApp), matchesGoldenFile('shots/home_zhytomyr.png'));
+    SharedPreferences.setMockInitialValues({
+      'places_v1': jsonEncode([
+        Place(id: 'a', name: 'Дім', oblastId: 'kyiv',
+            address: const SavedAddress(oblastId: 'kyiv', path: [], queue: 'GPV20.1')).toJson(),
+        Place(id: 'b', name: 'Батьки', oblastId: 'zhytomyr', address: zh).toJson(),
+        Place(id: 'c', name: 'Дача', oblastId: 'vinnytsia').toJson(),
+      ]),
+    });
+    await t.runAsync(() async {
+      await Settings.instance.load();
+      await PlaceStore.instance.load();
+    });
+    await pumpReal(t, app(const PlacesScreen()));
+    await expectLater(find.byType(MaterialApp), matchesGoldenFile('shots/menu.png'));
+  });
+
+  testWidgets('settings', (t) async {
+    phone(t);
+    await pumpReal(t, app(const SettingsScreen()), ticks: 2);
+    await expectLater(find.byType(MaterialApp), matchesGoldenFile('shots/settings.png'));
   });
 }

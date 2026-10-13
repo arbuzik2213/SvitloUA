@@ -7,7 +7,6 @@ import '../address.dart';
 import '../models.dart';
 import '../regions.dart';
 import '../sources/address_source.dart';
-import '../sources/common.dart';
 import '../sources/dtek_bridge.dart';
 import '../sources/regional.dart';
 import '../theme.dart';
@@ -177,16 +176,15 @@ class _OblastScreenState extends State<OblastScreen> {
   Future<void> _choose(Oblast o) async {
     SavedAddress? address;
     final source = addressSourceFor(o);
-    if (source != null) {
+    if (o.needsAddress) {
+      // Головний шлях — просто номер черги; адреса — лише якщо без неї ніяк.
       address = await Navigator.push<SavedAddress>(
         context,
-        MaterialPageRoute(builder: (_) => AddressSearchScreen(oblast: o, source: source)),
-      );
-      if (address == null) return;
-    } else if (o.manualQueue) {
-      address = await Navigator.push<SavedAddress>(
-        context,
-        MaterialPageRoute(builder: (_) => QueuePickScreen(oblast: o)),
+        MaterialPageRoute(
+          builder: (_) => o.requiresAddress && source != null
+              ? AddressSearchScreen(oblast: o, source: source)
+              : QueuePickScreen(oblast: o, addressSource: source),
+        ),
       );
       if (address == null) return;
     }
@@ -194,8 +192,8 @@ class _OblastScreenState extends State<OblastScreen> {
   }
 
   String _subtitle(Oblast o) {
-    if (o.findsByAddress) return '${o.company} · пошук за адресою';
-    if (o.manualQueue) return '${o.company} · за номером черги';
+    if (o.requiresAddress) return '${o.company} · за адресою';
+    if (o.needsAddress) return o.company;
     if (o.imageUrl != null) return '${o.company} · графік картинкою';
     return '${o.company} · графік на сайті';
   }
@@ -382,7 +380,6 @@ class _AddressSearchScreenState extends State<AddressSearchScreen> {
         return;
       }
       final address = SavedAddress(oblastId: widget.oblast.id, path: path, queue: queue);
-      await address.save();
       if (mounted) Navigator.pop(context, address);
     } on NotInQueueException catch (e) {
       if (mounted) setState(() => _error = '$e');
@@ -574,16 +571,20 @@ class QueuePickScreen extends StatelessWidget {
     required this.oblast,
     this.path = const [],
     this.reason,
+    this.addressSource,
   });
 
   final Oblast oblast;
   final List<AddressOption> path;
   final String? reason;
 
+  /// Є пошук за адресою — показуємо його як запасний варіант.
+  final AddressSource? addressSource;
+
   @override
   Widget build(BuildContext context) {
     final p = context.palette;
-    final queues = regionalProvider(oblast.id)?.manualQueues ?? standardQueues;
+    final queues = oblast.queueList;
     return Scaffold(
       body: SafeArea(
         bottom: false,
@@ -601,11 +602,33 @@ class QueuePickScreen extends StatelessWidget {
                     over: oblast.title,
                     title: 'Ваша черга',
                     subtitle: reason ??
-                        oblast.note ??
-                        '${oblast.company} не має пошуку черги за адресою, '
-                            'тож оберіть номер черги самі.',
+                        'Оберіть номер своєї черги — і побачите графік '
+                            'з сайту ${oblast.company}.',
                   ),
-                  if (oblast.queueHelpUrl != null) ...[
+                  if (addressSource != null) ...[
+                    const SizedBox(height: 14),
+                    Pressable(
+                      onTap: () async {
+                        final a = await Navigator.push<SavedAddress>(
+                          context,
+                          MaterialPageRoute(
+                            builder: (_) => AddressSearchScreen(
+                                oblast: oblast, source: addressSource!),
+                          ),
+                        );
+                        if (a != null && context.mounted) {
+                          Navigator.pop(context, a);
+                        }
+                      },
+                      child: Row(mainAxisSize: MainAxisSize.min, children: [
+                        Icon(CupertinoIcons.search, size: 16, color: p.ink),
+                        const SizedBox(width: 6),
+                        Text('Не знаю чергу — знайти за адресою',
+                            style: body(15.5, weight: FontWeight.w600, color: p.ink)
+                                .copyWith(decoration: TextDecoration.underline)),
+                      ]),
+                    ),
+                  ] else if (oblast.queueHelpUrl != null) ...[
                     const SizedBox(height: 14),
                     Pressable(
                       onTap: () => openOfficialPage(context, 'Де дізнатися чергу', oblast.queueHelpUrl!),
@@ -631,8 +654,7 @@ class QueuePickScreen extends StatelessWidget {
                           Pressable(
                             onTap: () async {
                               final a = SavedAddress(oblastId: oblast.id, path: path, queue: q);
-                              await a.save();
-                              if (context.mounted) Navigator.pop(context, a);
+                              Navigator.pop(context, a);
                             },
                             child: Container(
                               width: w,

@@ -83,6 +83,22 @@ class Oblast {
 
   /// Потрібно щось обрати (адресу чи чергу), перш ніж показати графік.
   bool get needsAddress => findsByAddress || manualQueue;
+
+  /// Графік прив'язаний до адреси (без неї його не отримати) — тут
+  /// черги самої по собі мало: Тернопіль, Волинь, Хмельниччина.
+  bool get requiresAddress =>
+      const {'ternopil', 'volyn', 'khmelnytskyi'}.contains(id);
+
+  /// Черги для простого вибору номера.
+  List<String> get queueList {
+    // У Києві 60 черг: 1.1 … 60.1 (підчерг .2 немає).
+    if (id == 'kyiv') return [for (var i = 1; i <= 60; i++) 'GPV$i.1'];
+    if (id == 'chernivtsi') return [for (var i = 1; i <= 12; i++) 'GPV$i'];
+    return const [
+      'GPV1.1', 'GPV1.2', 'GPV2.1', 'GPV2.2', 'GPV3.1', 'GPV3.2',
+      'GPV4.1', 'GPV4.2', 'GPV5.1', 'GPV5.2', 'GPV6.1', 'GPV6.2',
+    ];
+  }
 }
 
 const _mirror =

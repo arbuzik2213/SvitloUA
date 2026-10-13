@@ -1,0 +1,170 @@
+import 'package:flutter/cupertino.dart';
+import 'package:flutter/material.dart';
+import 'package:url_launcher/url_launcher.dart';
+
+import '../places.dart';
+import '../theme.dart';
+import '../widgets/pressable.dart';
+
+class SettingsScreen extends StatelessWidget {
+  const SettingsScreen({super.key});
+
+  static const version = '1.3.0';
+
+  @override
+  Widget build(BuildContext context) {
+    final p = context.palette;
+    final s = Settings.instance;
+
+    Widget section(String title, List<Widget> children) => Padding(
+          padding: const EdgeInsets.only(top: 28),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(title.toUpperCase(), style: label(p.muted)),
+              const SizedBox(height: 10),
+              Container(
+                decoration: BoxDecoration(
+                  color: p.surface,
+                  borderRadius: BorderRadius.circular(16),
+                  border: Border.all(color: p.line),
+                ),
+                child: Column(children: [
+                  for (var i = 0; i < children.length; i++) ...[
+                    if (i > 0) Divider(height: 1, indent: 16, color: p.line),
+                    children[i],
+                  ],
+                ]),
+              ),
+            ],
+          ),
+        );
+
+    Widget row(String title, {String? subtitle, Widget? trailing, VoidCallback? onTap}) => Pressable(
+          onTap: onTap,
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+            child: Row(children: [
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(title, style: body(16, weight: FontWeight.w500, color: p.ink)),
+                    if (subtitle != null) ...[
+                      const SizedBox(height: 2),
+                      Text(subtitle, style: body(13, color: p.muted)),
+                    ],
+                  ],
+                ),
+              ),
+              if (trailing != null) trailing,
+            ]),
+          ),
+        );
+
+    return Scaffold(
+      body: SafeArea(
+        bottom: false,
+        child: ListenableBuilder(
+          listenable: s,
+          builder: (context, _) => ListView(
+            physics: const BouncingScrollPhysics(parent: AlwaysScrollableScrollPhysics()),
+            padding: const EdgeInsets.fromLTRB(20, 0, 20, 48),
+            children: [
+              Align(
+                alignment: Alignment.centerLeft,
+                child: Pressable(
+                  onTap: () => Navigator.pop(context),
+                  child: Padding(
+                    padding: const EdgeInsets.fromLTRB(0, 8, 16, 8),
+                    child: Row(mainAxisSize: MainAxisSize.min, children: [
+                      Icon(CupertinoIcons.back, color: p.ink, size: 22),
+                      const SizedBox(width: 2),
+                      Text('Графіки', style: body(16, color: p.ink)),
+                    ]),
+                  ),
+                ),
+              ),
+              const SizedBox(height: 12),
+              Text('Налаштування', style: display(30, color: p.ink)),
+              section('Вигляд', [
+                Padding(
+                  padding: const EdgeInsets.all(12),
+                  child: SizedBox(
+                    width: double.infinity,
+                    child: CupertinoSlidingSegmentedControl<ThemeModeSetting>(
+                      groupValue: s.theme,
+                      backgroundColor: p.line.withValues(alpha: 0.6),
+                      thumbColor: p.paper,
+                      children: {
+                        for (final (m, t) in const [
+                          (ThemeModeSetting.system, 'Як у системі'),
+                          (ThemeModeSetting.light, 'Світла'),
+                          (ThemeModeSetting.dark, 'Темна'),
+                        ])
+                          m: Padding(
+                            padding: const EdgeInsets.symmetric(vertical: 8),
+                            child: Text(t, style: body(14, weight: FontWeight.w500, color: p.ink)),
+                          ),
+                      },
+                      onValueChanged: (v) {
+                        if (v != null) s.setTheme(v);
+                      },
+                    ),
+                  ),
+                ),
+              ]),
+              section('Графік', [
+                row(
+                  'Показувати завтра',
+                  subtitle: 'Графік на наступний день, коли обленерго його опублікує',
+                  trailing: CupertinoSwitch(
+                    value: s.showTomorrow,
+                    activeTrackColor: p.light,
+                    onChanged: s.setShowTomorrow,
+                  ),
+                ),
+              ]),
+              section('Дані', [
+                row(
+                  'Очистити збережені графіки',
+                  subtitle: 'Кеш для роботи без мережі. Ваші місця залишаться.',
+                  onTap: () async {
+                    final n = await s.clearCache();
+                    if (!context.mounted) return;
+                    showCupertinoDialog<void>(
+                      context: context,
+                      builder: (c) => CupertinoAlertDialog(
+                        title: const Text('Готово'),
+                        content: Text('Видалено збережених графіків: $n'),
+                        actions: [
+                          CupertinoDialogAction(child: const Text('OK'), onPressed: () => Navigator.pop(c)),
+                        ],
+                      ),
+                    );
+                  },
+                ),
+              ]),
+              section('Про застосунок', [
+                row('Версія', trailing: Text(version, style: body(15, color: p.muted))),
+                row(
+                  'Звідки графіки',
+                  subtitle: 'Yasno, сайти DTEK і обласних обленерго. Застосунок неофіційний: '
+                      'графік може змінитися — у сумнівах перевіряйте сайт обленерго.',
+                ),
+                row(
+                  'Код на GitHub',
+                  trailing: Icon(CupertinoIcons.arrow_up_right, size: 16, color: p.muted),
+                  onTap: () => launchUrl(
+                    Uri.parse('https://github.com/arbuzik2213/SvitloUA'),
+                    mode: LaunchMode.externalApplication,
+                  ),
+                ),
+              ]),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}

@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 
 import '../address.dart';
 import '../models.dart';
+import '../places.dart';
 import '../regions.dart';
 import '../sources/schedule_service.dart';
 import '../theme.dart';
@@ -13,18 +14,22 @@ import '../widgets/dial.dart';
 import '../widgets/pressable.dart';
 import 'address_screen.dart';
 import 'all_queues_screen.dart';
+import 'places_screen.dart' show askPlaceName;
 import 'web_page_screen.dart';
 
-class HomeScreen extends StatefulWidget {
-  const HomeScreen({super.key});
+/// Графік одного збереженого місця.
+class PlaceScreen extends StatefulWidget {
+  const PlaceScreen({super.key, required this.placeId});
+  final String placeId;
 
   @override
-  State<HomeScreen> createState() => _HomeScreenState();
+  State<PlaceScreen> createState() => _PlaceScreenState();
 }
 
-class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
+class _PlaceScreenState extends State<PlaceScreen> with WidgetsBindingObserver {
   final _service = ScheduleService();
 
+  Place? _place;
   Oblast? _oblast;
   SavedAddress? _address;
   bool _restored = false;
@@ -69,17 +74,13 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
   }
 
   Future<void> _restore() async {
-    final address = await SavedAddress.load();
-    final oblast = oblastById(address?.oblastId ?? await SavedOblast.load());
+    final place = PlaceStore.instance.byId(widget.placeId);
     setState(() {
-      _oblast = oblast;
-      _address = oblast?.needsAddress == true ? address : null;
+      _place = place;
+      _oblast = place?.oblast;
+      _address = place?.address;
       _restored = true;
     });
-    if (oblast == null || (oblast.needsAddress && _address == null)) {
-      WidgetsBinding.instance.addPostFrameCallback((_) => _changeAddress());
-      return;
-    }
     await _load();
   }
 
@@ -110,9 +111,12 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
 
   Future<void> _changeAddress() async {
     final r = await pickAddress(context);
-    if (r == null) return;
-    await SavedOblast.save(r.oblast.id);
+    if (r == null || _place == null) return;
+    final updated = _place!.copyWith(
+        oblastId: r.oblast.id, address: r.address, clearAddress: r.address == null);
+    await PlaceStore.instance.update(updated);
     setState(() {
+      _place = updated;
       _oblast = r.oblast;
       _address = r.address;
       _result = null;
@@ -155,7 +159,9 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
         slivers: [
           SliverSafeArea(
             bottom: false,
-            sliver: SliverToBoxAdapter(child: _header(p, oblast)),
+            sliver: SliverToBoxAdapter(
+              child: Column(children: [_topBar(p), _header(p, oblast)]),
+            ),
           ),
           if (_address != null) CupertinoSliverRefreshControl(onRefresh: _load),
           SliverPadding(
@@ -166,6 +172,91 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
       ),
     );
   }
+
+  Future<void> _rename() async {
+    final name = await askPlaceName(context, initial: _place?.name);
+    if (name == null || _place == null) return;
+    final updated = _place!.copyWith(name: name);
+    await PlaceStore.instance.update(updated);
+    setState(() => _place = updated);
+  }
+
+  Future<void> _delete() async {
+    final ok = await showCupertinoDialog<bool>(
+      context: context,
+      builder: (c) => CupertinoAlertDialog(
+        title: Text('Видалити «${_place?.name}»?'),
+        content: const Text('Графік зникне зі списку. Додати його можна знову.'),
+        actions: [
+          CupertinoDialogAction(child: const Text('Скасувати'), onPressed: () => Navigator.pop(c, false)),
+          CupertinoDialogAction(
+              isDestructiveAction: true,
+              child: const Text('Видалити'),
+              onPressed: () => Navigator.pop(c, true)),
+        ],
+      ),
+    );
+    if (ok != true || _place == null) return;
+    await PlaceStore.instance.remove(_place!.id);
+    if (mounted) Navigator.pop(context);
+  }
+
+  void _menu() {
+    showCupertinoModalPopup<void>(
+      context: context,
+      builder: (c) => CupertinoActionSheet(
+        title: Text(_place?.name ?? ''),
+        actions: [
+          CupertinoActionSheetAction(
+              onPressed: () {
+                Navigator.pop(c);
+                _rename();
+              },
+              child: const Text('Перейменувати')),
+          CupertinoActionSheetAction(
+              onPressed: () {
+                Navigator.pop(c);
+                _changeAddress();
+              },
+              child: const Text('Змінити адресу чи чергу')),
+          CupertinoActionSheetAction(
+              isDestructiveAction: true,
+              onPressed: () {
+                Navigator.pop(c);
+                _delete();
+              },
+              child: const Text('Видалити')),
+        ],
+        cancelButton: CupertinoActionSheetAction(
+            onPressed: () => Navigator.pop(c), child: const Text('Скасувати')),
+      ),
+    );
+  }
+
+  Widget _topBar(Palette p) => Padding(
+        padding: const EdgeInsets.fromLTRB(8, 4, 8, 0),
+        child: Row(children: [
+          Pressable(
+            onTap: () => Navigator.maybePop(context),
+            child: Padding(
+              padding: const EdgeInsets.all(8),
+              child: Row(mainAxisSize: MainAxisSize.min, children: [
+                Icon(CupertinoIcons.back, color: p.ink, size: 22),
+                const SizedBox(width: 2),
+                Text('Графіки', style: body(16, color: p.ink)),
+              ]),
+            ),
+          ),
+          const Spacer(),
+          Pressable(
+            onTap: _menu,
+            child: Padding(
+              padding: const EdgeInsets.all(8),
+              child: Icon(CupertinoIcons.ellipsis_circle, color: p.ink, size: 24),
+            ),
+          ),
+        ]),
+      );
 
   Widget _header(Palette p, Oblast? oblast) {
     final a = _address;
@@ -187,7 +278,8 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text(hasLine ? 'АДРЕСА' : 'ОБЛАСТЬ', style: label(p.muted)),
+                  Text((_place?.name ?? (hasLine ? 'Адреса' : 'Область')).toUpperCase(),
+                      style: label(p.muted)),
                   const SizedBox(height: 4),
                   Row(children: [
                     Flexible(
@@ -527,6 +619,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
     for (final day in schedule.sortedDays) {
       final sch = schedule.days[day]![queue];
       if (sch == null || day + 86400 <= _now) continue;
+      if (!Settings.instance.showTomorrow && day > schedule.today) continue;
       widgets.addAll(_daySection(p, schedule, day, sch, intervals));
     }
 

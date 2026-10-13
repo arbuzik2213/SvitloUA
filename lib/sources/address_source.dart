@@ -98,6 +98,73 @@ List<AddressOption> sortByRelevance(List<AddressOption> list, String query) {
     });
 }
 
+/// Розумний пошук для API, які шукають лише за точним шматком назви:
+/// прибирає «вул./просп./бульвар…», шукає за найдовшим словом, решту слів
+/// перевіряє в будь-якому порядку («Лесі Українки» → «Українки Лесі»),
+/// і пробує російський варіант написання («Леси» → «Лесі»).
+Future<List<AddressOption>> smartSearch(
+  String input,
+  Future<List<AddressOption>> Function(String q) fetch,
+) async {
+  final words = normalizeQuery(input)
+      .split(' ')
+      .where((w) => w.length >= 2)
+      .toList()
+    ..sort((a, b) => b.length.compareTo(a.length));
+  if (words.isEmpty || words.first.length < 3) return const [];
+
+  final key = words.first;
+  final variants = {key, ...ruToUa(key)};
+  final found = <String, AddressOption>{};
+  for (final v in variants) {
+    for (final o in await fetch(v)) {
+      found.putIfAbsent(o.id, () => o);
+    }
+  }
+  final rest = words.skip(1).toList();
+  final all = found.values.toList();
+  if (rest.isEmpty) return all;
+  bool has(AddressOption o, String w) {
+    final l = o.label.toLowerCase();
+    return l.contains(w) || ruToUa(w).any(l.contains);
+  }
+
+  final exact = all.where((o) => rest.every((w) => has(o, w))).toList();
+  return exact.isNotEmpty ? exact : all;
+}
+
+final _streetTypes = RegExp(
+  r'(^|\s)(вулиця|вул|улица|ул|проспект|просп|пр-т|пр|провулок|пров|переулок|пер|'
+  r'бульвар|бульв|бул|б-р|площа|пл|набережна|наб|шосе|майдан|узвіз|тупик|туп|'
+  r'проїзд|місто|город|село|селище|смт|м|с|г)\.?(?=\s|$)',
+  caseSensitive: false,
+);
+
+String normalizeQuery(String s) => s
+    .toLowerCase()
+    .replaceAll(RegExp(r'[.,;:()«»"]'), ' ')
+    .replaceAll(_streetTypes, ' ')
+    .replaceAll(RegExp(r'\s+'), ' ')
+    .trim();
+
+/// Варіанти українського написання для російського слова:
+/// «Украинки» → «Українки», «Леси» → «Лесі», «Победы» → «Победи».
+Set<String> ruToUa(String s) {
+  final base = s
+      .replaceAll('ы', 'и')
+      .replaceAll('э', 'е')
+      .replaceAll('ё', 'е')
+      .replaceAll('ъ', 'ʼ')
+      // Після голосної російське «и» в українській — «ї»: Украина → Україна.
+      .replaceAllMapped(RegExp('([аеоуяюі])и'), (m) => '${m[1]}ї');
+  return {
+    base,
+    base.replaceAll('и', 'і'),
+    // Закінчення «-ий/-ой» ↔ «-ий»: часто збігається, тож лише «и»→«і» у корені.
+    base.replaceFirst('и', 'і'),
+  };
+}
+
 // ---------------------------------------------------------------------------
 
 class YasnoAddressSource extends AddressSource {
@@ -108,10 +175,10 @@ class YasnoAddressSource extends AddressSource {
   @override
   late final List<AddressLevel> levels = [
     if (oblast.hasCities)
-      const AddressLevel('Населений пункт', 'Назва міста чи села',
-          minQuery: 2),
-    AddressLevel('Вулиця', 'Назва вулиці',
-        minQuery: oblast.hasCities ? 0 : 2),
+      const AddressLevel('Населений пункт', 'Наприклад: Дніпро',
+          minQuery: 3),
+    AddressLevel('Вулиця', 'Наприклад: Хрещатик',
+        minQuery: oblast.hasCities ? 0 : 3),
     houseLevel,
   ];
 
@@ -124,9 +191,17 @@ class YasnoAddressSource extends AddressSource {
     final kind = oblast.hasCities ? level : level + 1;
     switch (kind) {
       case 0:
-        return sortByRelevance(await _api.cities(oblast, q.trim()), q);
+        return sortByRelevance(
+            await smartSearch(q, (v) => _api.cities(oblast, v)), q);
       case 1:
-        return _api.streets(oblast, _city(chosen), q.trim());
+        // Без запиту (Дніпропетровщина після вибору міста) — усі вулиці.
+        if (normalizeQuery(q).isEmpty) {
+          return _api.streets(oblast, _city(chosen), '');
+        }
+        return sortByRelevance(
+            await smartSearch(
+                q, (v) => _api.streets(oblast, _city(chosen), v)),
+            normalizeQuery(q));
       default:
         return filterHouses(
             await _api.houses(oblast, _city(chosen), chosen.last, ''), q);
