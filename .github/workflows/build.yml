@@ -24,11 +24,22 @@ jobs:
       - run: |
           mkdir Payload
           cp -R build/ios/iphoneos/Runner.app Payload/
+          zip -qr Svitlo-bez-vidzheta.ipa Payload
+          rm -rf Payload
+      # Друга збірка — з віджетом на головний екран (потрібен App Group;
+      # якщо Sideloadly/Impactor не впорається, є IPA без віджета).
+      - name: Збірка з віджетом
+        continue-on-error: true
+        run: |
+          ruby tool/add_widget_target.rb
+          flutter build ios --release --no-codesign
+          mkdir Payload
+          cp -R build/ios/iphoneos/Runner.app Payload/
           zip -qr Svitlo.ipa Payload
       - uses: actions/upload-artifact@v4
         with:
           name: ios
-          path: Svitlo.ipa
+          path: "*.ipa"
 
   release:
     needs: ios
@@ -41,4 +52,4 @@ jobs:
         with:
           tag_name: build-${{ github.run_number }}
           name: Світло · збірка ${{ github.run_number }}
-          files: Svitlo.ipa
+          files: "*.ipa"
