@@ -105,4 +105,43 @@ void main() {
     await pumpReal(t, app(const PlaceScreen(placeId: 'k')));
     await expectLater(find.byType(MaterialApp), matchesGoldenFile('shots/kirovohrad.png'));
   });
+
+  testWidgets('themes', (t) async {
+    phone(t);
+    SharedPreferences.setMockInitialValues({'accent': 'green', 'app_icon': 'green'});
+    await t.runAsync(() => Settings.instance.load());
+    await pumpReal(
+        t,
+        MaterialApp(
+            debugShowCheckedModeBanner: false,
+            theme: buildTheme(Brightness.light, accent: Settings.instance.accent),
+            home: const SettingsScreen()),
+        ticks: 3);
+    await expectLater(find.byType(MaterialApp), matchesGoldenFile('shots/settings_green.png'));
+  });
+
+  testWidgets('menu black blue', (t) async {
+    phone(t);
+    final zh = SavedAddress(oblastId: 'zhytomyr', path: const [
+      AddressOption('7', 'Житомирський'),
+      AddressOption('16657', 'місто Житомир'),
+      AddressOption('173934', 'вул. Київська'),
+      AddressOption('59', '59', {'queue': 'GPV1.2'}),
+    ], queue: 'GPV1.2');
+    SharedPreferences.setMockInitialValues({
+      'places_v1': jsonEncode([
+        Place(id: 'a', name: 'Дім', oblastId: 'kyiv',
+            address: const SavedAddress(oblastId: 'kyiv', path: [], queue: 'GPV20.1')).toJson(),
+        Place(id: 'b', name: 'Батьки', oblastId: 'zhytomyr', address: zh).toJson(),
+      ]),
+    });
+    await t.runAsync(() => PlaceStore.instance.load());
+    await pumpReal(
+        t,
+        MaterialApp(
+            debugShowCheckedModeBanner: false,
+            theme: buildTheme(Brightness.dark, accent: Accent.blue, black: true),
+            home: const PlacesScreen()));
+    await expectLater(find.byType(MaterialApp), matchesGoldenFile('shots/menu_black_blue.png'));
+  });
 }

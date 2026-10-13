@@ -1,7 +1,9 @@
 import 'package:flutter/cupertino.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:url_launcher/url_launcher.dart';
 
+import '../app_icon.dart';
 import '../places.dart';
 import '../reminders.dart';
 import '../theme.dart';
@@ -10,7 +12,7 @@ import '../widgets/pressable.dart';
 class SettingsScreen extends StatelessWidget {
   const SettingsScreen({super.key});
 
-  static const version = '1.6.0';
+  static const version = '1.7.0';
 
   @override
   Widget build(BuildContext context) {
@@ -103,9 +105,10 @@ class SettingsScreen extends StatelessWidget {
                       thumbColor: p.paper,
                       children: {
                         for (final (m, t) in const [
-                          (ThemeModeSetting.system, 'Як у системі'),
+                          (ThemeModeSetting.system, 'Авто'),
                           (ThemeModeSetting.light, 'Світла'),
                           (ThemeModeSetting.dark, 'Темна'),
+                          (ThemeModeSetting.black, 'Чорна'),
                         ])
                           m: Padding(
                             padding: const EdgeInsets.symmetric(vertical: 8),
@@ -120,6 +123,108 @@ class SettingsScreen extends StatelessWidget {
                     ),
                   ),
                 ),
+                Container(
+                  width: double.infinity,
+                  padding: const EdgeInsets.fromLTRB(16, 12, 16, 16),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text('Колір', style: body(14, color: p.muted)),
+                      const SizedBox(height: 12),
+                      Wrap(spacing: 12, runSpacing: 12, children: [
+                        for (final a in Accent.values)
+                          Pressable(
+                            onTap: () => s.setAccent(a),
+                            child: Container(
+                              width: 40,
+                              height: 40,
+                              decoration: BoxDecoration(
+                                color: Theme.of(context).brightness ==
+                                        Brightness.dark
+                                    ? a.night
+                                    : a.day,
+                                shape: BoxShape.circle,
+                                border: Border.all(
+                                  color: s.accent == a
+                                      ? p.ink
+                                      : Colors.transparent,
+                                  width: 3,
+                                ),
+                              ),
+                              child: s.accent == a
+                                  ? Icon(CupertinoIcons.checkmark,
+                                      size: 18, color: p.onLight)
+                                  : null,
+                            ),
+                          ),
+                      ]),
+                    ],
+                  ),
+                ),
+                if (appIconSupported)
+                  Container(
+                    width: double.infinity,
+                    padding: const EdgeInsets.fromLTRB(16, 12, 16, 16),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text('Іконка застосунку',
+                            style: body(14, color: p.muted)),
+                        const SizedBox(height: 12),
+                        LayoutBuilder(builder: (context, c) {
+                          const cols = 4, gap = 12.0;
+                          final w = (c.maxWidth - gap * (cols - 1)) / cols;
+                          return Wrap(spacing: gap, runSpacing: gap, children: [
+                            for (final (key, name) in appIcons)
+                              Pressable(
+                                onTap: () async {
+                                  if (await changeAppIcon(key)) {
+                                    await s.setAppIcon(key);
+                                  }
+                                },
+                                child: SizedBox(
+                                  width: w,
+                                  child: Column(children: [
+                                    Container(
+                                      padding: const EdgeInsets.all(3),
+                                      decoration: BoxDecoration(
+                                        borderRadius: BorderRadius.circular(18),
+                                        border: Border.all(
+                                          color: s.appIcon == key
+                                              ? p.ink
+                                              : Colors.transparent,
+                                          width: 2.5,
+                                        ),
+                                      ),
+                                      child: ClipRRect(
+                                        borderRadius: BorderRadius.circular(14),
+                                        child: Image.asset(
+                                            'assets/icon/variants/$key.png'),
+                                      ),
+                                    ),
+                                    const SizedBox(height: 6),
+                                    FittedBox(
+                                      fit: BoxFit.scaleDown,
+                                      child: Text(name,
+                                          maxLines: 1,
+                                          style: body(11.5, color: p.muted)),
+                                    ),
+                                  ]),
+                                ),
+                              ),
+                          ]);
+                        }),
+                        if (defaultTargetPlatform ==
+                            TargetPlatform.android) ...[
+                          const SizedBox(height: 10),
+                          Text(
+                            'На Android нова іконка зʼявиться після закриття застосунку.',
+                            style: body(12.5, color: p.muted),
+                          ),
+                        ],
+                      ],
+                    ),
+                  ),
               ]),
               section('Нагадування', [
                 row(

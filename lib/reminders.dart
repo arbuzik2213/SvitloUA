@@ -117,6 +117,15 @@ class Reminders {
   /// Скасовує старі й планує нові нагадування для всіх графіків.
   Future<void> reschedule(List<(Place, RegionSchedule)> items) async {
     if (!supported) return;
+    try {
+      await _reschedule(items);
+    } catch (e) {
+      // Нагадування — не головне: збій плагіна не має ламати екран.
+      debugPrint('reminders: $e');
+    }
+  }
+
+  Future<void> _reschedule(List<(Place, RegionSchedule)> items) async {
     final s = Settings.instance;
     await _init();
     await _plugin.cancelAll();

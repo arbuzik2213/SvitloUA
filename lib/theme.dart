@@ -3,6 +3,23 @@ import 'package:flutter/material.dart';
 
 import 'models.dart';
 
+/// Акцентний колір «світло є»: кнопки, циферблат, смуги.
+enum Accent {
+  yellow(Color(0xFFF2B705), Color(0xFFF5C02A), 'classic'),
+  orange(Color(0xFFF28C28), Color(0xFFF59A3C), 'orange'),
+  green(Color(0xFF3DBE6E), Color(0xFF4CCB7C), 'green'),
+  blue(Color(0xFF3D9BE9), Color(0xFF55A9F0), 'blue'),
+  violet(Color(0xFF9B6BF2), Color(0xFFA77DF5), 'violet'),
+  pink(Color(0xFFF06292), Color(0xFFF37AA4), 'pink');
+
+  const Accent(this.day, this.night, this.icon);
+  final Color day;
+  final Color night;
+
+  /// Іконка застосунку того ж кольору.
+  final String icon;
+}
+
 /// Палітра застосунку: тепле «паперове» тло, чорнило і один акцент —
 /// жовтий, як лампочка. Без градієнтів і зайвих тіней.
 @immutable
@@ -37,29 +54,34 @@ class Palette extends ThemeExtension<Palette> {
   /// Текст поверх [light].
   final Color onLight;
 
-  static const day = Palette(
-    paper: Color(0xFFF3EFE6),
-    surface: Color(0xFFFBF9F4),
-    ink: Color(0xFF1C1B18),
-    muted: Color(0xFF78736A),
-    line: Color(0xFFDCD6C9),
-    light: Color(0xFFF2B705),
-    dark: Color(0xFF2B2A26),
-    maybe: Color(0xFFC9BFA8),
-    onLight: Color(0xFF1C1B18),
-  );
+  /// Денна палітра з акцентом [a].
+  static Palette dayFor(Accent a) => Palette(
+        paper: const Color(0xFFF3EFE6),
+        surface: const Color(0xFFFBF9F4),
+        ink: const Color(0xFF1C1B18),
+        muted: const Color(0xFF78736A),
+        line: const Color(0xFFDCD6C9),
+        light: a.day,
+        dark: const Color(0xFF2B2A26),
+        maybe: const Color(0xFFC9BFA8),
+        onLight: const Color(0xFF1C1B18),
+      );
 
-  static const night = Palette(
-    paper: Color(0xFF12110F),
-    surface: Color(0xFF1B1A17),
-    ink: Color(0xFFEFEBE2),
-    muted: Color(0xFF8D877C),
-    line: Color(0xFF2E2C28),
-    light: Color(0xFFF5C02A),
-    dark: Color(0xFF57534B),
-    maybe: Color(0xFF6B6455),
-    onLight: Color(0xFF12110F),
-  );
+  /// Нічна палітра; [black] — чисто чорне тло для OLED-екранів.
+  static Palette nightFor(Accent a, {bool black = false}) => Palette(
+        paper: black ? const Color(0xFF000000) : const Color(0xFF12110F),
+        surface: black ? const Color(0xFF0E0E0D) : const Color(0xFF1B1A17),
+        ink: const Color(0xFFEFEBE2),
+        muted: const Color(0xFF8D877C),
+        line: black ? const Color(0xFF242320) : const Color(0xFF2E2C28),
+        light: a.night,
+        dark: const Color(0xFF57534B),
+        maybe: const Color(0xFF6B6455),
+        onLight: const Color(0xFF12110F),
+      );
+
+  static final day = dayFor(Accent.yellow);
+  static final night = nightFor(Accent.yellow);
 
   Color of(Power p) => switch (p) {
         Power.on => light,
@@ -132,8 +154,11 @@ TextStyle label(Color color) =>
     body(11.5, weight: FontWeight.w600, color: color)
         .copyWith(letterSpacing: 1.2);
 
-ThemeData buildTheme(Brightness brightness) {
-  final p = brightness == Brightness.light ? Palette.day : Palette.night;
+ThemeData buildTheme(Brightness brightness,
+    {Accent accent = Accent.yellow, bool black = false}) {
+  final p = brightness == Brightness.light
+      ? Palette.dayFor(accent)
+      : Palette.nightFor(accent, black: black);
   final scheme = ColorScheme.fromSeed(
     seedColor: p.light,
     brightness: brightness,

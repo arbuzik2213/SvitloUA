@@ -5,6 +5,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import 'address.dart';
 import 'regions.dart';
+import 'theme.dart';
 
 /// Збережений графік: «Дім», «Робота», «Батьки»…
 class Place {
@@ -145,12 +146,18 @@ class Settings extends ChangeNotifier {
   static final instance = Settings._();
 
   ThemeModeSetting _theme = ThemeModeSetting.system;
+  Accent _accent = Accent.yellow;
+  String _appIcon = 'classic';
   bool _showTomorrow = true;
   bool _remind = false;
   Set<int> _leads = {60, 30, 10, 0};
   bool _remindBack = false;
 
   ThemeModeSetting get theme => _theme;
+  Accent get accent => _accent;
+
+  /// Обрана іконка застосунку (ключ із tool/make_icons.py).
+  String get appIcon => _appIcon;
   bool get showTomorrow => _showTomorrow;
 
   /// Нагадувати перед відключенням.
@@ -164,8 +171,15 @@ class Settings extends ChangeNotifier {
 
   Future<void> load() async {
     final prefs = await SharedPreferences.getInstance();
-    _theme =
-        ThemeModeSetting.values.byName(prefs.getString('theme') ?? 'system');
+    _theme = ThemeModeSetting.values
+            .where((t) => t.name == prefs.getString('theme'))
+            .firstOrNull ??
+        ThemeModeSetting.system;
+    _accent = Accent.values
+            .where((a) => a.name == prefs.getString('accent'))
+            .firstOrNull ??
+        Accent.yellow;
+    _appIcon = prefs.getString('app_icon') ?? 'classic';
     _showTomorrow = prefs.getBool('show_tomorrow') ?? true;
     _remind = prefs.getBool('remind') ?? false;
     final saved = prefs.getStringList('remind_leads');
@@ -178,6 +192,18 @@ class Settings extends ChangeNotifier {
     _theme = t;
     notifyListeners();
     await (await SharedPreferences.getInstance()).setString('theme', t.name);
+  }
+
+  Future<void> setAccent(Accent a) async {
+    _accent = a;
+    notifyListeners();
+    await (await SharedPreferences.getInstance()).setString('accent', a.name);
+  }
+
+  Future<void> setAppIcon(String key) async {
+    _appIcon = key;
+    notifyListeners();
+    await (await SharedPreferences.getInstance()).setString('app_icon', key);
   }
 
   Future<void> setShowTomorrow(bool v) async {
@@ -218,4 +244,5 @@ class Settings extends ChangeNotifier {
   }
 }
 
-enum ThemeModeSetting { system, light, dark }
+/// black — чорна тема для OLED.
+enum ThemeModeSetting { system, light, dark, black }

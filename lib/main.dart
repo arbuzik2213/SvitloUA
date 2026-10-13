@@ -22,12 +22,14 @@ class SvitloApp extends StatelessWidget {
       builder: (context, _) => MaterialApp(
         title: 'Світло',
         debugShowCheckedModeBanner: false,
-        theme: buildTheme(Brightness.light),
-        darkTheme: buildTheme(Brightness.dark),
+        theme: buildTheme(Brightness.light, accent: Settings.instance.accent),
+        darkTheme: buildTheme(Brightness.dark,
+            accent: Settings.instance.accent,
+            black: Settings.instance.theme == ThemeModeSetting.black),
         themeMode: switch (Settings.instance.theme) {
           ThemeModeSetting.system => ThemeMode.system,
           ThemeModeSetting.light => ThemeMode.light,
-          ThemeModeSetting.dark => ThemeMode.dark,
+          ThemeModeSetting.dark || ThemeModeSetting.black => ThemeMode.dark,
         },
         builder: (context, child) {
           // Прозорий статус-бар з іконками під колір теми (на iPhone теж).
