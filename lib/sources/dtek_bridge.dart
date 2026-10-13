@@ -12,7 +12,11 @@ class DtekBridge {
   DtekBridge._();
   static final instance = DtekBridge._();
 
+  /// У фоновому завданні немає екрана, тож і WebView — вимикаємо міст.
+  static bool disabled = false;
+
   static bool get supported =>
+      !disabled &&
       !kIsWeb &&
       (defaultTargetPlatform == TargetPlatform.android ||
           defaultTargetPlatform == TargetPlatform.iOS);

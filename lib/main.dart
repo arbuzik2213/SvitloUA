@@ -2,8 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 
+import 'background.dart';
 import 'i18n.dart';
-
 import 'places.dart';
 import 'screens/places_screen.dart';
 import 'sources/dtek_bridge.dart';
@@ -12,6 +12,8 @@ import 'theme.dart';
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
   await Future.wait([Settings.instance.load(), PlaceStore.instance.load()]);
+  // Не чекаємо: реєстрація фонового завдання не повинна затримувати запуск.
+  setupBackgroundRefresh();
   runApp(const SvitloApp());
 }
 

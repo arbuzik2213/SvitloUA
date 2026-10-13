@@ -1,7 +1,7 @@
 name: svitlo_ua
 description: Графіки відключень світла DTEK по Україні.
 publish_to: 'none'
-version: 1.7.0+8
+version: 1.8.0+8
 
 environment:
   sdk: ^3.5.0
@@ -20,6 +20,8 @@ dependencies:
   timezone: ^0.11.2
   flutter_dynamic_icon_plus: ^1.4.1
   share_plus: ^12.0.1
+  workmanager: ^0.10.10
+  home_widget: ^0.10.0
   webview_flutter: ^4.10.0
 
 dev_dependencies:

@@ -27,7 +27,10 @@ Future<bool> changeAppIcon(String key) async {
     if (!await FlutterDynamicIconPlus.supportsAlternateIcons) return false;
     final ios = defaultTargetPlatform == TargetPlatform.iOS;
     await FlutterDynamicIconPlus.setAlternateIconName(
-      iconName: key == 'classic' ? null : (ios ? 'AppIcon-$key' : 'icon_$key'),
+      // iOS: назва набору іконок у каталозі; Android: повна назва activity-alias.
+      iconName: ios
+          ? (key == 'classic' ? null : 'AppIcon-$key')
+          : 'ua.svitlo.svitlo_ua.icon_$key',
     );
     return true;
   } catch (e) {

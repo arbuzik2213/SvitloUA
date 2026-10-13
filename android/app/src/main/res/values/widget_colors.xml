@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="widget_bg">#FFF6F3EC</color>
+    <color name="widget_ink">#FF1C1B18</color>
+    <color name="widget_muted">#FF7A766C</color>
+    <color name="widget_off">#FF3A3833</color>
+    <color name="widget_line">#FFE2DED4</color>
+    <string name="widget_description">Чи є світло зараз і графік на добу</string>
+</resources>

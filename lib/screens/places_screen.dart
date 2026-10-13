@@ -5,8 +5,7 @@ import 'package:flutter/material.dart';
 
 import '../models.dart';
 import '../places.dart';
-import '../stats.dart';
-import '../reminders.dart';
+import '../refresh.dart';
 import '../regions.dart';
 import '../sources/common.dart';
 import '../sources/schedule_service.dart';
@@ -81,7 +80,6 @@ class _PlacesScreenState extends State<PlacesScreen>
 
   void _onLoaded(Place place, LoadResult r) {
     _loaded[place.id] = r.schedule;
-    StatsStore.instance.record(place, r.schedule);
     _scheduleReminders();
   }
 
@@ -92,7 +90,8 @@ class _PlacesScreenState extends State<PlacesScreen>
         for (final p in _store.places)
           if (_loaded[p.id] != null) (p, _loaded[p.id]!),
       ];
-      Reminders.instance.reschedule(items);
+      // Статистика, нагадування й віджет — з тих самих даних.
+      afterSchedulesLoaded(items);
     });
   }
 
