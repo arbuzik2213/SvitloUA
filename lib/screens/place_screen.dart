@@ -6,6 +6,7 @@ import 'package:flutter/material.dart';
 import '../address.dart';
 import '../models.dart';
 import '../places.dart';
+import '../share_export.dart';
 import '../regions.dart';
 import '../sources/schedule_service.dart';
 import '../theme.dart';
@@ -204,12 +205,45 @@ class _PlaceScreenState extends State<PlaceScreen> with WidgetsBindingObserver {
     if (mounted) Navigator.pop(context);
   }
 
+  Future<void> _addToCalendar() async {
+    final place = _place, schedule = _result?.schedule;
+    if (place == null || schedule == null) return;
+    if (icsEventCount(buildIcs(place, schedule)) == 0) {
+      await showCupertinoDialog<void>(
+        context: context,
+        builder: (c) => CupertinoAlertDialog(
+          title: Text(tr('Відключень немає')),
+          content: Text(tr('У найближчому графіку немає відключень — додавати в календар нічого.')),
+          actions: [
+            CupertinoDialogAction(child: const Text('OK'), onPressed: () => Navigator.pop(c)),
+          ],
+        ),
+      );
+      return;
+    }
+    if (mounted) await shareCalendar(context, place, schedule);
+  }
+
   void _menu() {
     showCupertinoModalPopup<void>(
       context: context,
       builder: (c) => CupertinoActionSheet(
         title: Text(_place?.name ?? ''),
         actions: [
+          if (_result?.schedule != null && _place != null) ...[
+            CupertinoActionSheetAction(
+                onPressed: () {
+                  Navigator.pop(c);
+                  shareScheduleText(context, _place!, _result!.schedule);
+                },
+                child: Text(tr('Поділитися графіком'))),
+            CupertinoActionSheetAction(
+                onPressed: () {
+                  Navigator.pop(c);
+                  _addToCalendar();
+                },
+                child: Text(tr('Додати в календар'))),
+          ],
           CupertinoActionSheetAction(
               onPressed: () {
                 Navigator.pop(c);
