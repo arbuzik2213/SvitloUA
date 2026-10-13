@@ -41,7 +41,9 @@ class SettingsScreen extends StatelessWidget {
           ),
         );
 
-    Widget row(String title, {String? subtitle, Widget? trailing, VoidCallback? onTap}) => Pressable(
+    Widget row(String title,
+            {String? subtitle, Widget? trailing, VoidCallback? onTap}) =>
+        Pressable(
           onTap: onTap,
           child: Padding(
             padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
@@ -50,7 +52,8 @@ class SettingsScreen extends StatelessWidget {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text(title, style: body(16, weight: FontWeight.w500, color: p.ink)),
+                    Text(title,
+                        style: body(16, weight: FontWeight.w500, color: p.ink)),
                     if (subtitle != null) ...[
                       const SizedBox(height: 2),
                       Text(subtitle, style: body(13, color: p.muted)),
@@ -69,7 +72,8 @@ class SettingsScreen extends StatelessWidget {
         child: ListenableBuilder(
           listenable: s,
           builder: (context, _) => ListView(
-            physics: const BouncingScrollPhysics(parent: AlwaysScrollableScrollPhysics()),
+            physics: const BouncingScrollPhysics(
+                parent: AlwaysScrollableScrollPhysics()),
             padding: const EdgeInsets.fromLTRB(20, 0, 20, 48),
             children: [
               Align(
@@ -105,7 +109,9 @@ class SettingsScreen extends StatelessWidget {
                         ])
                           m: Padding(
                             padding: const EdgeInsets.symmetric(vertical: 8),
-                            child: Text(t, style: body(14, weight: FontWeight.w500, color: p.ink)),
+                            child: Text(t,
+                                style: body(14,
+                                    weight: FontWeight.w500, color: p.ink)),
                           ),
                       },
                       onValueChanged: (v) {
@@ -133,7 +139,8 @@ class SettingsScreen extends StatelessWidget {
                                 'Дозвольте сповіщення для «Світло» в налаштуваннях телефону.'),
                             actions: [
                               CupertinoDialogAction(
-                                  child: const Text('OK'), onPressed: () => Navigator.pop(c)),
+                                  child: const Text('OK'),
+                                  onPressed: () => Navigator.pop(c)),
                             ],
                           ),
                         );
@@ -144,32 +151,40 @@ class SettingsScreen extends StatelessWidget {
                   ),
                 ),
                 if (s.remind) ...[
-                  Padding(
-                    padding: const EdgeInsets.fromLTRB(16, 12, 16, 4),
-                    child: Text('За скільки нагадати', style: body(14, color: p.muted)),
-                  ),
-                  Padding(
-                    padding: const EdgeInsets.fromLTRB(12, 4, 12, 12),
-                    child: SizedBox(
-                      width: double.infinity,
-                      child: CupertinoSlidingSegmentedControl<int>(
-                        groupValue: s.leadMinutes,
-                        backgroundColor: p.line.withValues(alpha: 0.6),
-                        thumbColor: p.paper,
-                        children: {
-                          for (final m in const [15, 30, 60])
-                            m: Padding(
-                              padding: const EdgeInsets.symmetric(vertical: 8),
-                              child: Text(m == 60 ? '1 год' : '$m хв',
-                                  style: body(14, weight: FontWeight.w500, color: p.ink)),
+                  Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Padding(
+                          padding: const EdgeInsets.fromLTRB(16, 12, 16, 4),
+                          child: Text('За скільки нагадати',
+                              style: body(14, color: p.muted)),
+                        ),
+                        Padding(
+                          padding: const EdgeInsets.fromLTRB(12, 4, 12, 12),
+                          child: SizedBox(
+                            width: double.infinity,
+                            child: CupertinoSlidingSegmentedControl<int>(
+                              groupValue: s.leadMinutes,
+                              backgroundColor: p.line.withValues(alpha: 0.6),
+                              thumbColor: p.paper,
+                              children: {
+                                for (final m in const [15, 30, 60])
+                                  m: Padding(
+                                    padding:
+                                        const EdgeInsets.symmetric(vertical: 8),
+                                    child: Text(m == 60 ? '1 год' : '$m хв',
+                                        style: body(14,
+                                            weight: FontWeight.w500,
+                                            color: p.ink)),
+                                  ),
+                              },
+                              onValueChanged: (v) {
+                                if (v != null) s.setLeadMinutes(v);
+                              },
                             ),
-                        },
-                        onValueChanged: (v) {
-                          if (v != null) s.setLeadMinutes(v);
-                        },
-                      ),
-                    ),
-                  ),
+                          ),
+                        ),
+                      ]),
                   row(
                     'Коли світло повернуть',
                     subtitle: 'Сповіщення в час увімкнення за графіком',
@@ -184,7 +199,8 @@ class SettingsScreen extends StatelessWidget {
               section('Графік', [
                 row(
                   'Показувати завтра',
-                  subtitle: 'Графік на наступний день, коли обленерго його опублікує',
+                  subtitle:
+                      'Графік на наступний день, коли обленерго його опублікує',
                   trailing: CupertinoSwitch(
                     value: s.showTomorrow,
                     activeTrackColor: p.light,
@@ -205,7 +221,9 @@ class SettingsScreen extends StatelessWidget {
                         title: const Text('Готово'),
                         content: Text('Видалено збережених графіків: $n'),
                         actions: [
-                          CupertinoDialogAction(child: const Text('OK'), onPressed: () => Navigator.pop(c)),
+                          CupertinoDialogAction(
+                              child: const Text('OK'),
+                              onPressed: () => Navigator.pop(c)),
                         ],
                       ),
                     );
@@ -213,15 +231,18 @@ class SettingsScreen extends StatelessWidget {
                 ),
               ]),
               section('Про застосунок', [
-                row('Версія', trailing: Text(version, style: body(15, color: p.muted))),
+                row('Версія',
+                    trailing: Text(version, style: body(15, color: p.muted))),
                 row(
                   'Звідки графіки',
-                  subtitle: 'Yasno, сайти DTEK і обласних обленерго. Застосунок неофіційний: '
+                  subtitle:
+                      'Yasno, сайти DTEK і обласних обленерго. Застосунок неофіційний: '
                       'графік може змінитися — у сумнівах перевіряйте сайт обленерго.',
                 ),
                 row(
                   'Код на GitHub',
-                  trailing: Icon(CupertinoIcons.arrow_up_right, size: 16, color: p.muted),
+                  trailing: Icon(CupertinoIcons.arrow_up_right,
+                      size: 16, color: p.muted),
                   onTap: () => launchUrl(
                     Uri.parse('https://github.com/arbuzik2213/SvitloUA'),
                     mode: LaunchMode.externalApplication,

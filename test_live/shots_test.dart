@@ -87,6 +87,8 @@ void main() {
 
   testWidgets('settings', (t) async {
     phone(t);
+    SharedPreferences.setMockInitialValues({'remind': true, 'remind_lead': 30});
+    await t.runAsync(() => Settings.instance.load());
     await pumpReal(t, app(const SettingsScreen()), ticks: 2);
     await expectLater(find.byType(MaterialApp), matchesGoldenFile('shots/settings.png'));
   });
