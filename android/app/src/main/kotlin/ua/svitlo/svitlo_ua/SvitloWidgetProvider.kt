@@ -45,7 +45,11 @@ class SvitloWidgetProvider : HomeWidgetProvider() {
         views.setTextViewText(R.id.widget_sub, "Відкрийте застосунок і додайте адресу")
         views.setViewVisibility(R.id.widget_strip, View.GONE)
       } else {
-        fill(context, views, data)
+        try {
+          fill(context, views, data)
+        } catch (_: Exception) {
+          views.setTextViewText(R.id.widget_status, "—")
+        }
       }
       appWidgetManager.updateAppWidget(id, views)
     }

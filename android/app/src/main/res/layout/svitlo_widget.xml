@@ -14,7 +14,6 @@
         android:ellipsize="end"
         android:maxLines="1"
         android:textAllCaps="true"
-        android:letterSpacing="0.06"
         android:textColor="@color/widget_muted"
         android:textSize="11sp" />
 
@@ -38,7 +37,8 @@
         android:textColor="@color/widget_muted"
         android:textSize="13sp" />
 
-    <View
+    <!-- Віджети дозволяють лише окремі класи (простий View — ні). -->
+    <FrameLayout
         android:layout_width="match_parent"
         android:layout_height="0dp"
         android:layout_weight="1" />
