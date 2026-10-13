@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'dart:convert';
+import 'dart:math';
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter/widgets.dart';
@@ -28,16 +29,43 @@ class DtekBridge {
   var _seq = 0;
   Future<void> _queue = Future.value();
 
+  /// Секрет сесії: відповідь приймаємо лише з ним, щоб сторонні скрипти
+  /// чи iframe на сторінці не могли підсунути вигаданий графік.
+  final _secret = List.generate(4, (_) => Random.secure().nextInt(1 << 32).toRadixString(16)).join();
+
+  /// Куди можна ходити невидимому браузеру (лише https і сайти DTEK
+  /// та Чернігівобленерго); решта переходів блокується.
+  static bool allowedUrl(String url) {
+    final u = Uri.tryParse(url);
+    if (u == null) return false;
+    if (u.scheme == 'about' || u.scheme == 'data' || u.scheme == 'blob') return true;
+    if (u.scheme != 'https') return false;
+    final h = u.host;
+    return RegExp(r'(^|\.)dtek-[a-z]+\.com\.ua$').hasMatch(h) ||
+        h == 'chernihivoblenergo.com.ua' ||
+        h.endsWith('.chernihivoblenergo.com.ua');
+  }
+
   WebViewController get controller => _controller ??= WebViewController()
     ..setJavaScriptMode(JavaScriptMode.unrestricted)
     ..addJavaScriptChannel('SvitloBridge', onMessageReceived: _onMessage)
     ..setNavigationDelegate(NavigationDelegate(
       // Incapsula перезавантажує сторінку після перевірки — скидаємо готовність.
       onPageStarted: (_) => _ready = false,
+      // Лише головна сторінка: iframe перевірки Incapsula не чіпаємо.
+      onNavigationRequest: (r) => !r.isMainFrame || allowedUrl(r.url)
+          ? NavigationDecision.navigate
+          : NavigationDecision.prevent,
     ));
 
   void _onMessage(JavaScriptMessage m) {
-    final msg = jsonDecode(m.message) as Map<String, dynamic>;
+    final Map<String, dynamic> msg;
+    try {
+      msg = jsonDecode(m.message) as Map<String, dynamic>;
+    } catch (_) {
+      return;
+    }
+    if (msg['k'] != _secret) return;
     final c = _pending.remove(msg['id']);
     if (c == null || c.isCompleted) return;
     if (msg['ok'] == true) {
@@ -57,9 +85,9 @@ class DtekBridge {
 (async () => {
   try {
     const r = await ($expr);
-    SvitloBridge.postMessage(JSON.stringify({id: $id, ok: true, data: r === undefined ? null : r}));
+    SvitloBridge.postMessage(JSON.stringify({k: '$_secret', id: $id, ok: true, data: r === undefined ? null : r}));
   } catch (e) {
-    SvitloBridge.postMessage(JSON.stringify({id: $id, ok: false, data: String(e && e.message || e)}));
+    SvitloBridge.postMessage(JSON.stringify({k: '$_secret', id: $id, ok: false, data: String(e && e.message || e)}));
   }
 })();
 ''').catchError((Object e) {
@@ -80,6 +108,7 @@ class DtekBridge {
 
   Future<void> _open(String url, {bool reload = false}) async {
     if (!supported) throw UnsupportedError('невидимий браузер недоступний');
+    if (!allowedUrl(url)) throw ArgumentError('недозволена адреса');
     if (_url == url && _ready && !reload) return;
     _url = url;
     _ready = false;
@@ -148,6 +177,7 @@ new Promise((resolve, reject) => {
   Future<Uint8List> fetchBytes(String pageUrl, String fileUrl) =>
       _locked(() async {
         if (!supported) throw UnsupportedError('невидимий браузер недоступний');
+        if (!allowedUrl(pageUrl) || !allowedUrl(fileUrl)) throw ArgumentError('недозволена адреса');
         _url = pageUrl;
         _ready = false;
         await controller.loadRequest(Uri.parse(pageUrl));
