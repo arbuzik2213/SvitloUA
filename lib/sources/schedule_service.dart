@@ -7,6 +7,7 @@ import '../models.dart';
 import '../regions.dart';
 import 'common.dart';
 import 'dtek_bridge.dart';
+import 'news.dart';
 import 'regional.dart';
 import 'yasno.dart';
 
@@ -19,7 +20,11 @@ class LoadResult {
   /// Поточне аварійне чи планове відключення саме цього будинку.
   final String? notice;
 
-  const LoadResult(this.schedule, {this.fromCache = false, this.notice});
+  /// Останні повідомлення обленерго (для областей без опублікованого графіка).
+  final List<NewsItem> news;
+
+  const LoadResult(this.schedule,
+      {this.fromCache = false, this.notice, this.news = const []});
 }
 
 /// Завантажує графік для адреси: основне джерело → дзеркало → кеш.
@@ -81,10 +86,22 @@ class ScheduleService {
               notice: notice,
             );
           }
-          try {
-            return await ok(await p.schedule(address), notice: notice);
-          } catch (e) {
-            errors.add('${Uri.parse(oblast.webUrl).host}: $e');
+          if (hasNewsFeed(oblast.id)) {
+            try {
+              final news = await fetchNews(oblast.id);
+              final sched = scheduleFromSpans(await scheduleFromNews(news),
+                  source: 'повідомлення ${oblast.company}');
+              await _save(cacheKey, sched);
+              return LoadResult(sched, notice: notice, news: news);
+            } catch (e) {
+              errors.add('${Uri.parse(oblast.webUrl).host}: $e');
+            }
+          } else {
+            try {
+              return await ok(await p.schedule(address), notice: notice);
+            } catch (e) {
+              errors.add('${Uri.parse(oblast.webUrl).host}: $e');
+            }
           }
         }
       case RegionKind.web:

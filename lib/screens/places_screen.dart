@@ -343,9 +343,6 @@ class _PlaceCardState extends State<_PlaceCard> {
     final o = _oblast;
     final a = widget.place.address;
     if (o == null) return ('Область не знайдено', '', p.muted, null);
-    if (o.imageUrl != null && (a == null || _error != null)) {
-      return ('Графік картинкою', 'Відкрийте, щоб переглянути', p.muted, null);
-    }
     if (!o.nativeSchedule || a == null) {
       return ('Графік на сайті', o.company, p.muted, null);
     }
@@ -360,6 +357,9 @@ class _PlaceCardState extends State<_PlaceCard> {
           : ('Є відключення', r.notice!.split('\n').first, p.dark, null);
     }
     final today = s.days[s.today]?[a.queue] ?? s.days[kyivToday(widget.now)]?[a.queue];
+    if (s.days.isEmpty && r.news.isNotEmpty) {
+      return ('ГПВ не опубліковано', 'є свіжі повідомлення обленерго', p.muted, null);
+    }
     if (s.days.isEmpty || !s.queueNames.containsKey(a.queue)) {
       return ('Світло є', 'відключень не заплановано', p.light, today);
     }

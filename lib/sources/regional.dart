@@ -5,6 +5,7 @@ import '../models.dart';
 import 'address_source.dart';
 import 'common.dart';
 import 'dtek_bridge.dart';
+import 'news.dart';
 import 'ocr.dart';
 
 /// Адреса є в базі обленерго, але не входить до жодної черги ГПВ
@@ -47,6 +48,7 @@ RegionalProvider? regionalProvider(String oblastId) => switch (oblastId) {
       'zaporizhzhia' => _Zaporizhzhia(),
       'zakarpattia' => _Zakarpattia(),
       'chernihiv' => _Chernihiv(),
+      'vinnytsia' || 'kirovohrad' || 'kherson' => _NewsFeed(oblastId),
       _ => null,
     };
 
@@ -1061,4 +1063,16 @@ class _Chernihiv extends RegionalProvider {
       source: 'chernihivoblenergo.com.ua (розпізнано з картинки)',
     );
   }
+}
+
+/// Обленерго без опублікованого графіка: шукаємо його в їхніх повідомленнях.
+class _NewsFeed extends RegionalProvider {
+  _NewsFeed(this.oblastId);
+  final String oblastId;
+
+  @override
+  Future<RegionSchedule> schedule(SavedAddress a) async => scheduleFromSpans(
+        await scheduleFromNews(await fetchNews(oblastId)),
+        source: 'повідомлення обленерго',
+      );
 }

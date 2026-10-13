@@ -10,6 +10,7 @@ import 'package:svitlo_ua/address.dart';
 import 'package:svitlo_ua/regions.dart';
 import 'package:svitlo_ua/screens/address_screen.dart';
 import 'package:svitlo_ua/places.dart';
+import 'package:svitlo_ua/screens/place_screen.dart';
 import 'package:svitlo_ua/screens/places_screen.dart';
 import 'package:svitlo_ua/screens/settings_screen.dart';
 import 'package:svitlo_ua/theme.dart';
@@ -88,5 +89,18 @@ void main() {
     phone(t);
     await pumpReal(t, app(const SettingsScreen()), ticks: 2);
     await expectLater(find.byType(MaterialApp), matchesGoldenFile('shots/settings.png'));
+  });
+
+  testWidgets('kirovohrad news', (t) async {
+    phone(t);
+    SharedPreferences.setMockInitialValues({
+      'places_v1': jsonEncode([
+        Place(id: 'k', name: 'Бабуся', oblastId: 'kirovohrad',
+            address: const SavedAddress(oblastId: 'kirovohrad', path: [], queue: 'GPV3.1')).toJson(),
+      ]),
+    });
+    await t.runAsync(() => PlaceStore.instance.load());
+    await pumpReal(t, app(const PlaceScreen(placeId: 'k')));
+    await expectLater(find.byType(MaterialApp), matchesGoldenFile('shots/kirovohrad.png'));
   });
 }

@@ -15,7 +15,8 @@ import '../widgets/pressable.dart';
 import 'address_screen.dart';
 import 'all_queues_screen.dart';
 import 'places_screen.dart' show askPlaceName;
-import 'web_page_screen.dart';
+import 'article_screen.dart';
+import '../sources/news.dart';
 
 /// Графік одного збереженого місця.
 class PlaceScreen extends StatefulWidget {
@@ -122,13 +123,6 @@ class _PlaceScreenState extends State<PlaceScreen> with WidgetsBindingObserver {
       _result = null;
       _error = null;
     });
-    if (r.address == null && r.oblast.imageUrl == null) {
-      // Графік лише на сайті обленерго — одразу показуємо його сторінку.
-      if (mounted) {
-        await openOfficialPage(context, r.oblast.company, r.oblast.webUrl);
-      }
-      return;
-    }
     await _load();
   }
 
@@ -347,11 +341,6 @@ class _PlaceScreenState extends State<PlaceScreen> with WidgetsBindingObserver {
       ];
     }
 
-    if (oblast.imageUrl != null && _address == null) return _imageOnly(p, oblast);
-    if (!oblast.nativeSchedule && !oblast.needsAddress) {
-      return _officialOnly(p, oblast);
-    }
-
     if (_address == null) {
       return [
         const SizedBox(height: 120),
@@ -376,21 +365,13 @@ class _PlaceScreenState extends State<PlaceScreen> with WidgetsBindingObserver {
           ],
         ];
       }
-      if (oblast.imageUrl != null) return _imageOnly(p, oblast);
       return [
         const SizedBox(height: 80),
         Text('Не вийшло\nзавантажити', style: display(26, color: p.ink)),
         const SizedBox(height: 12),
         Text(_error!, style: body(14, color: p.muted)),
         const SizedBox(height: 24),
-        Wrap(spacing: 10, runSpacing: 10, children: [
-          _TextButton(text: 'Ще раз', onTap: _load, filled: true),
-          _TextButton(
-            text: 'Офіційний сайт',
-            onTap: () =>
-                openOfficialPage(context, oblast.company, oblast.webUrl),
-          ),
-        ]),
+        _TextButton(text: 'Ще раз', onTap: _load, filled: true),
       ];
     }
 
@@ -415,6 +396,8 @@ class _PlaceScreenState extends State<PlaceScreen> with WidgetsBindingObserver {
 
     if (!oblast.nativeSchedule) {
       widgets.addAll(_noScheduleSource(p, oblast, result));
+    } else if (schedule.days.isEmpty && result.news.isNotEmpty) {
+      widgets.addAll(_unpublished(p, oblast));
     } else if (schedule.days.isEmpty) {
       widgets.addAll(_noOutages(p, schedule));
     } else if (queue == null || !schedule.queueNames.containsKey(queue)) {
@@ -422,6 +405,8 @@ class _PlaceScreenState extends State<PlaceScreen> with WidgetsBindingObserver {
     } else {
       widgets.addAll(_queueView(p, schedule, queue));
     }
+
+    if (result.news.isNotEmpty) widgets.addAll(_newsSection(p, result.news));
 
     widgets.add(const SizedBox(height: 40));
     widgets.add(Text(
@@ -432,72 +417,44 @@ class _PlaceScreenState extends State<PlaceScreen> with WidgetsBindingObserver {
     return widgets;
   }
 
-  List<Widget> _officialOnly(Palette p, Oblast oblast) {
-    return [
-      const SizedBox(height: 72),
-      Text('Графік — на сайті\n${oblast.company}',
-          style: display(26, color: p.ink)),
-      const SizedBox(height: 14),
-      Text(
-        oblast.note ??
-            'Обленерго публікує графік лише на своєму сайті. Він відкриється '
-                'тут, у застосунку.',
-        style: body(15.5, color: p.muted),
-      ),
-      if (oblast.queueHelpUrl != null) ...[
+  /// Обленерго ще не опублікувало графік (Вінниця, Кіровоград, Херсон).
+  List<Widget> _unpublished(Palette p, Oblast oblast) => [
+        const SizedBox(height: 28),
+        Text('Графік ГПВ\nне опубліковано', style: display(26, color: p.ink)),
         const SizedBox(height: 12),
-        _TextButton(
-          text: 'Список адрес за чергами',
-          onTap: () => openOfficialPage(
-              context, 'Черги за адресами', oblast.queueHelpUrl!),
+        Text(
+          '${oblast.company} зараз не публікує погодинний графік. '
+          'Щойно він зʼявиться в їхніх повідомленнях — застосунок покаже його тут.',
+          style: body(15, color: p.muted),
         ),
-      ],
-      const SizedBox(height: 24),
-      _TextButton(
-        text: 'Відкрити графік',
-        filled: true,
-        onTap: () => openOfficialPage(context, oblast.company, oblast.webUrl),
-      ),
-    ];
-  }
+      ];
 
-  /// Чернігів: години ГПВ лише картинкою — показуємо її в застосунку.
-  List<Widget> _imageOnly(Palette p, Oblast oblast) {
-    return [
-      const SizedBox(height: 24),
-      Text('Графік ГПВ', style: display(26, color: p.ink)),
-      const SizedBox(height: 10),
-      if (oblast.note != null)
-        Text(oblast.note!, style: body(15, color: p.muted)),
-      const SizedBox(height: 18),
-      ClipRRect(
-        borderRadius: BorderRadius.circular(16),
-        child: InteractiveViewer(
-          maxScale: 5,
-          child: Image.network(
-            oblast.imageUrl!,
-            fit: BoxFit.contain,
-            loadingBuilder: (_, child, progress) => progress == null
-                ? child
-                : const Padding(
-                    padding: EdgeInsets.all(48),
-                    child: Center(child: CupertinoActivityIndicator()),
-                  ),
-            errorBuilder: (_, __, ___) => Padding(
-              padding: const EdgeInsets.all(24),
-              child: Text('Не вдалося завантажити картинку.',
-                  style: body(14, color: p.muted)),
+  /// Останні повідомлення обленерго — читаються прямо в застосунку.
+  List<Widget> _newsSection(Palette p, List<NewsItem> news) => [
+        const SizedBox(height: 36),
+        Text('ПОВІДОМЛЕННЯ ОБЛЕНЕРГО', style: label(p.muted)),
+        const SizedBox(height: 6),
+        for (final n in news.take(8))
+          Pressable(
+            onTap: () => Navigator.push(
+                context, MaterialPageRoute(builder: (_) => ArticleScreen(item: n))),
+            child: Container(
+              padding: const EdgeInsets.symmetric(vertical: 14),
+              decoration: BoxDecoration(border: Border(bottom: BorderSide(color: p.line))),
+              child: Row(children: [
+                Expanded(
+                  child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                    if (n.date != null)
+                      Text(kyivDateWithYear(n.date!), style: body(12.5, color: p.muted)),
+                    const SizedBox(height: 2),
+                    Text(n.title, style: body(15.5, weight: FontWeight.w500, color: p.ink)),
+                  ]),
+                ),
+                Icon(CupertinoIcons.chevron_right, size: 15, color: p.muted),
+              ]),
             ),
           ),
-        ),
-      ),
-      const SizedBox(height: 18),
-      _TextButton(
-        text: 'Сайт обленерго',
-        onTap: () => openOfficialPage(context, oblast.company, oblast.webUrl),
-      ),
-    ];
-  }
+      ];
 
   /// Хмельниччина: графіка немає, є черга й поточні відключення за адресою.
   List<Widget> _noScheduleSource(Palette p, Oblast oblast, LoadResult r) {
@@ -509,11 +466,6 @@ class _PlaceScreenState extends State<PlaceScreen> with WidgetsBindingObserver {
       ),
       const SizedBox(height: 12),
       if (oblast.note != null) Text(oblast.note!, style: body(15, color: p.muted)),
-      const SizedBox(height: 20),
-      _TextButton(
-        text: 'Сайт обленерго',
-        onTap: () => openOfficialPage(context, oblast.company, oblast.webUrl),
-      ),
     ];
   }
 

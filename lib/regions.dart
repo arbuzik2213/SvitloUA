@@ -43,9 +43,6 @@ class Oblast {
   /// (сторінка або PDF зі списком адрес).
   final String? queueHelpUrl;
 
-  /// Графік публікують лише картинкою — показуємо її в застосунку.
-  final String? imageUrl;
-
   /// Пояснення для користувача про особливості області.
   final String? note;
 
@@ -63,7 +60,6 @@ class Oblast {
     this.addressSearch = true,
     this.schedule = true,
     this.queueHelpUrl,
-    this.imageUrl,
     this.note,
   });
 
@@ -120,11 +116,12 @@ const oblasts = <Oblast>[
     id: 'vinnytsia',
     name: 'Вінницька',
     company: 'Вінницяобленерго',
-    kind: RegionKind.web,
-    webUrl: 'https://www.voe.com.ua/informatsiya-pro-cherhy-hrafika-pohodynnykh-vidklyuchen-hpv-1',
+    kind: RegionKind.native,
+    addressSearch: false,
+    webUrl: 'https://www.voe.com.ua/news',
     queueHelpUrl: 'https://www.voe.com.ua/sites/default/files/2026-09/gpv-2026-2027-na-sayt.pdf',
-    note: 'Вінницяобленерго не публікує погодинний графік на сайті — лише у '
-        'Viber-боті та кабінеті E-Svitlo. Список адрес за чергами — у PDF.',
+    note: 'Вінницяобленерго публікує погодинний графік лише в закритому каналі й '
+        'Viber-боті. Застосунок стежить за повідомленнями на їхньому сайті.',
   ),
   Oblast(
     id: 'volyn',
@@ -200,9 +197,11 @@ const oblasts = <Oblast>[
     id: 'kirovohrad',
     name: 'Кіровоградська',
     company: 'Кіровоградобленерго',
-    kind: RegionKind.web,
+    kind: RegionKind.native,
+    addressSearch: false,
     webUrl: 'https://kiroe.com.ua/warning',
-    note: 'Кіровоградобленерго зараз не публікує графік і черги на сайті.',
+    note: 'Кіровоградобленерго повідомляє про графіки в розділі «Попередження» — '
+        'застосунок стежить за ним.',
   ),
   Oblast(
     id: 'lviv',
@@ -274,9 +273,11 @@ const oblasts = <Oblast>[
     id: 'kherson',
     name: 'Херсонська',
     company: 'Херсонобленерго',
-    kind: RegionKind.web,
-    webUrl: 'https://ksoe.com.ua/messages/',
-    note: 'Херсонобленерго зараз не застосовує й не публікує погодинні графіки.',
+    kind: RegionKind.native,
+    addressSearch: false,
+    webUrl: 'https://ksoe.com.ua/company/news/',
+    note: 'Херсонобленерго зараз не застосовує погодинні графіки. Застосунок '
+        'стежить за їхніми новинами.',
   ),
   Oblast(
     id: 'khmelnytskyi',
@@ -310,8 +311,6 @@ const oblasts = <Oblast>[
     addressSearch: false,
     webUrl: 'https://chernihivoblenergo.com.ua/blackouts',
     queueHelpUrl: 'https://chernihivoblenergo.com.ua/blackouts',
-    // Запасний варіант, якщо картинку не вдалося розпізнати.
-    imageUrl: 'https://chernihivoblenergo.com.ua/files/other/schedule_groups.jpg',
     note: 'Чернігівобленерго публікує графік картинкою — застосунок розпізнає '
         'її на телефоні. Чергу визначають за особовим рахунком на їхньому сайті.',
   ),

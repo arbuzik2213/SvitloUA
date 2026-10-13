@@ -11,7 +11,6 @@ import '../sources/dtek_bridge.dart';
 import '../sources/regional.dart';
 import '../theme.dart';
 import '../widgets/pressable.dart';
-import 'web_page_screen.dart';
 
 /// Результат вибору: область і, якщо треба, адреса / черга.
 class AddressResult {
@@ -194,7 +193,6 @@ class _OblastScreenState extends State<OblastScreen> {
   String _subtitle(Oblast o) {
     if (o.requiresAddress) return '${o.company} · за адресою';
     if (o.needsAddress) return o.company;
-    if (o.imageUrl != null) return '${o.company} · графік картинкою';
     return '${o.company} · графік на сайті';
   }
 
@@ -380,7 +378,12 @@ class _AddressSearchScreenState extends State<AddressSearchScreen> {
         return;
       }
       final address = SavedAddress(oblastId: widget.oblast.id, path: path, queue: queue);
-      if (mounted) Navigator.pop(context, address);
+      // Показуємо знайдену чергу, перш ніж зберегти.
+      final ok = await Navigator.push<bool>(
+        context,
+        MaterialPageRoute(builder: (_) => QueueFoundScreen(oblast: widget.oblast, address: address)),
+      );
+      if (ok == true && mounted) Navigator.pop(context, address);
     } on NotInQueueException catch (e) {
       if (mounted) setState(() => _error = '$e');
     } catch (e) {
@@ -502,11 +505,21 @@ class _AddressSearchScreenState extends State<AddressSearchScreen> {
                         borderRadius: BorderRadius.circular(12),
                         border: Border.all(color: p.line),
                       ),
-                      child: Text(
-                        h.label,
-                        textAlign: TextAlign.center,
-                        style: body(16, weight: FontWeight.w500, color: p.ink),
-                      ),
+                      child: Column(mainAxisSize: MainAxisSize.min, children: [
+                        Text(
+                          h.label,
+                          textAlign: TextAlign.center,
+                          style: body(16, weight: FontWeight.w500, color: p.ink),
+                        ),
+                        // Черга видна одразу, якщо обленерго віддає її в списку будинків.
+                        if (AddressSource.queueOf(h) case final q?) ...[
+                          const SizedBox(height: 2),
+                          Text(
+                            q == 'NONE' ? 'не вимик.' : queueShort(q),
+                            style: numbers(12, weight: FontWeight.w400, color: p.muted),
+                          ),
+                        ],
+                      ]),
                     ),
                   ),
               ],
@@ -628,18 +641,6 @@ class QueuePickScreen extends StatelessWidget {
                                 .copyWith(decoration: TextDecoration.underline)),
                       ]),
                     ),
-                  ] else if (oblast.queueHelpUrl != null) ...[
-                    const SizedBox(height: 14),
-                    Pressable(
-                      onTap: () => openOfficialPage(context, 'Де дізнатися чергу', oblast.queueHelpUrl!),
-                      child: Row(mainAxisSize: MainAxisSize.min, children: [
-                        Text('Де дізнатися свою чергу',
-                            style: body(15.5, weight: FontWeight.w600, color: p.ink)
-                                .copyWith(decoration: TextDecoration.underline)),
-                        const SizedBox(width: 4),
-                        Icon(CupertinoIcons.arrow_up_right, size: 14, color: p.ink),
-                      ]),
-                    ),
                   ],
                   const SizedBox(height: 22),
                   LayoutBuilder(builder: (context, c) {
@@ -676,6 +677,81 @@ class QueuePickScreen extends StatelessWidget {
               ),
             ),
           ],
+        ),
+      ),
+    );
+  }
+}
+
+// ===========================================================================
+// Знайдена черга: показуємо її перед збереженням
+
+class QueueFoundScreen extends StatelessWidget {
+  const QueueFoundScreen({super.key, required this.oblast, required this.address});
+  final Oblast oblast;
+  final SavedAddress address;
+
+  @override
+  Widget build(BuildContext context) {
+    final p = context.palette;
+    final word = oblast.id == 'chernivtsi' ? 'група' : 'черга';
+    return Scaffold(
+      body: SafeArea(
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(20, 0, 20, 20),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              const _TopBar(),
+              const Spacer(),
+              Text(address.line.toUpperCase(), style: label(p.muted)),
+              if (address.place.isNotEmpty) ...[
+                const SizedBox(height: 4),
+                Text(address.place, style: body(15, color: p.muted)),
+              ],
+              const SizedBox(height: 18),
+              Text('Ваша $word', style: display(26, color: p.ink)),
+              const SizedBox(height: 8),
+              Container(
+                padding: const EdgeInsets.symmetric(horizontal: 28, vertical: 18),
+                decoration: BoxDecoration(
+                  color: p.light,
+                  borderRadius: BorderRadius.circular(24),
+                ),
+                child: Text(
+                  queueShort(address.queue),
+                  style: display(64, weight: FontWeight.w700, color: p.onLight),
+                ),
+              ),
+              const SizedBox(height: 18),
+              Text(
+                'Номер визначено за базою ${oblast.company}. '
+                'Графік саме для цієї черги буде на головному екрані.',
+                style: body(15.5, color: p.muted),
+              ),
+              const Spacer(flex: 2),
+              Pressable(
+                onTap: () => Navigator.pop(context, true),
+                child: Container(
+                  width: double.infinity,
+                  padding: const EdgeInsets.symmetric(vertical: 16),
+                  alignment: Alignment.center,
+                  decoration: BoxDecoration(color: p.ink, borderRadius: BorderRadius.circular(16)),
+                  child: Text('Зберегти', style: body(16.5, weight: FontWeight.w600, color: p.paper)),
+                ),
+              ),
+              const SizedBox(height: 10),
+              Pressable(
+                onTap: () => Navigator.pop(context, false),
+                child: Container(
+                  width: double.infinity,
+                  padding: const EdgeInsets.symmetric(vertical: 14),
+                  alignment: Alignment.center,
+                  child: Text('Обрати інший будинок', style: body(15.5, color: p.ink)),
+                ),
+              ),
+            ],
+          ),
         ),
       ),
     );

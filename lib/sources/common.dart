@@ -111,16 +111,17 @@ final _inlineTag = RegExp(r'</?(span|b|strong|i|em|u|a|font|sup|sub)(\s[^>]*)?>'
 final _blockEnd = RegExp(r'</(p|div|li|h\d|tr|td|th|br)\s*>|<br\s*/?>', caseSensitive: false);
 final _scripts = RegExp(r'<(script|style)[\s\S]*?</\1>', caseSensitive: false);
 
+const _entities = {
+  'nbsp': ' ', 'amp': '&', 'quot': '"', 'apos': "'", 'lt': '<', 'gt': '>',
+  'laquo': '«', 'raquo': '»', 'bdquo': '„', 'ldquo': '“', 'rdquo': '”',
+  'lsquo': '‘', 'rsquo': '’', 'mdash': '—', 'ndash': '–', 'hellip': '…',
+  'middot': '·', 'bull': '•', 'deg': '°', 'times': '×', 'minus': '−', 'shy': '',
+};
+
 String htmlUnescape(String s) => s
-    .replaceAll('&nbsp;', ' ')
-    .replaceAll('&nbsp', ' ')
-    .replaceAll('&amp;', '&')
-    .replaceAll('&quot;', '"')
-    .replaceAll('&#39;', "'")
-    .replaceAll('&rsquo;', '’')
-    .replaceAll('&lt;', '<')
-    .replaceAll('&gt;', '>')
-    .replaceAllMapped(RegExp(r'&#(\d+);'), (m) => String.fromCharCode(int.parse(m[1]!)));
+    .replaceAllMapped(RegExp(r'&([a-zA-Z]+);?'), (m) => _entities[m[1]!.toLowerCase()] ?? m[0]!)
+    .replaceAllMapped(RegExp(r'&#(\d+);'), (m) => String.fromCharCode(int.parse(m[1]!)))
+    .replaceAllMapped(RegExp(r'&#x([0-9a-fA-F]+);'), (m) => String.fromCharCode(int.parse(m[1]!, radix: 16)));
 
 /// HTML → текст із переносами рядків на місці блоків.
 String htmlToText(String html) {

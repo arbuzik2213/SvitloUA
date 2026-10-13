@@ -253,6 +253,14 @@ String kyivDate(int unix) {
   return '${t.day} ${_months[t.month - 1]}, ${_weekdays[t.weekday - 1]}';
 }
 
+/// "22 жовтня 2025" — з роком, якщо дата не цього року.
+String kyivDateWithYear(int unix, {int? now}) {
+  final t = toKyiv(unix);
+  final n = toKyiv(now ?? DateTime.now().millisecondsSinceEpoch ~/ 1000);
+  if (t.year == n.year) return kyivDate(unix);
+  return '${t.day} ${_months[t.month - 1]} ${t.year}';
+}
+
 /// "12.10"
 String kyivShortDate(int unix) {
   final t = toKyiv(unix);
