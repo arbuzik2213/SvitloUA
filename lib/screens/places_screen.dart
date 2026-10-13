@@ -15,37 +15,38 @@ import '../widgets/pressable.dart';
 import 'address_screen.dart';
 import 'place_screen.dart';
 import 'settings_screen.dart';
+import '../i18n.dart';
 
-const _nameSuggestions = ['Дім', 'Робота', 'Батьки', 'Дача', 'Офіс'];
+List<String> get _nameSuggestions => [tr('Дім'), tr('Робота'), tr('Батьки'), tr('Дача'), tr('Офіс')];
 
 /// Запитує назву графіка («Дім», «Робота»…). null — скасовано.
 Future<String?> askPlaceName(BuildContext context, {String? initial}) {
   final used = PlaceStore.instance.places.map((p) => p.name).toSet();
   final suggestion = initial ??
       _nameSuggestions.firstWhere((n) => !used.contains(n),
-          orElse: () => 'Графік ${used.length + 1}');
+          orElse: () => tr('Графік {0}', [used.length + 1]));
   final controller = TextEditingController(text: suggestion)
     ..selection = TextSelection(baseOffset: 0, extentOffset: suggestion.length);
   return showCupertinoDialog<String>(
     context: context,
     builder: (c) => CupertinoAlertDialog(
-      title: Text(initial == null ? 'Як назвати графік?' : 'Нова назва'),
+      title: Text(initial == null ? tr('Як назвати графік?') : tr('Нова назва')),
       content: Padding(
         padding: const EdgeInsets.only(top: 12),
         child: CupertinoTextField(
           controller: controller,
           autofocus: true,
-          placeholder: 'Наприклад, Дім',
+          placeholder: tr('Наприклад, Дім'),
           onSubmitted: (v) =>
               Navigator.pop(c, v.trim().isEmpty ? suggestion : v.trim()),
         ),
       ),
       actions: [
         CupertinoDialogAction(
-            child: const Text('Скасувати'), onPressed: () => Navigator.pop(c)),
+            child: Text(tr('Скасувати')), onPressed: () => Navigator.pop(c)),
         CupertinoDialogAction(
           isDefaultAction: true,
-          child: const Text('Зберегти'),
+          child: Text(tr('Зберегти')),
           onPressed: () {
             final v = controller.text.trim();
             Navigator.pop(c, v.isEmpty ? suggestion : v);
@@ -207,7 +208,7 @@ class _PlacesScreenState extends State<PlacesScreen>
               children: [
                 Text(kyivDate(_now).toUpperCase(), style: label(p.muted)),
                 const SizedBox(height: 6),
-                Text('Світло', style: display(34, color: p.ink)),
+                Text(tr('Світло'), style: display(34, color: p.ink)),
               ],
             ),
           ),
@@ -232,11 +233,10 @@ class _PlacesScreenState extends State<PlacesScreen>
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text('Коли вимкнуть\nсвітло', style: display(30, color: p.ink)),
+          Text(tr('Коли вимкнуть\nсвітло'), style: display(30, color: p.ink)),
           const SizedBox(height: 12),
           Text(
-            'Додайте графік для дому, роботи чи батьків — '
-            'застосунок сам бере його з сайту обленерго.',
+            tr('Додайте графік для дому, роботи чи батьків — застосунок сам бере його з сайту обленерго.'),
             style: body(16, color: p.muted),
           ),
           const SizedBox(height: 24),
@@ -267,7 +267,7 @@ class _AddButton extends StatelessWidget {
         child: Row(mainAxisAlignment: MainAxisAlignment.center, children: [
           Icon(CupertinoIcons.add, size: 18, color: filled ? p.paper : p.ink),
           const SizedBox(width: 8),
-          Text('Додати графік',
+          Text(tr('Додати графік'),
               style: body(16,
                   weight: FontWeight.w600, color: filled ? p.paper : p.ink)),
         ]),
@@ -315,7 +315,7 @@ class _PlaceCardState extends State<_PlaceCard> {
       if (mounted) setState(() => _result = r);
       widget.onLoaded(r);
     } catch (e) {
-      if (mounted) setState(() => _error = 'не вдалося завантажити');
+      if (mounted) setState(() => _error = tr('не вдалося завантажити'));
     }
   }
 
@@ -349,7 +349,7 @@ class _PlaceCardState extends State<_PlaceCard> {
                     overflow: TextOverflow.ellipsis, style: label(p.muted)),
               ),
               if (a != null && a.queue.isNotEmpty && o?.nativeSchedule == true)
-                Text('черга ${queueShort(a.queue)}',
+                Text(tr('черга {0}', [queueShort(a.queue)]),
                     style: body(13, color: p.muted)),
             ]),
             const SizedBox(height: 10),
@@ -390,57 +390,57 @@ class _PlaceCardState extends State<_PlaceCard> {
   (String, String, Color, DaySchedule?) _status(Palette p) {
     final o = _oblast;
     final a = widget.place.address;
-    if (o == null) return ('Область не знайдено', '', p.muted, null);
+    if (o == null) return (tr('Область не знайдено'), '', p.muted, null);
     if (!o.nativeSchedule || a == null) {
-      return ('Графік на сайті', o.company, p.muted, null);
+      return (tr('Графік на сайті'), o.company, p.muted, null);
     }
-    if (_error != null) return ('Немає даних', _error!, p.muted, null);
+    if (_error != null) return (tr('Немає даних'), _error!, p.muted, null);
     final r = _result;
-    if (r == null) return ('Завантаження…', ' ', p.line, null);
+    if (r == null) return (tr('Завантаження…'), ' ', p.line, null);
 
     final s = r.schedule;
     if (!o.schedule) {
       return r.notice == null
-          ? ('Відключень немає', 'за адресою зараз', p.light, null)
-          : ('Є відключення', r.notice!.split('\n').first, p.dark, null);
+          ? (tr('Відключень немає'), tr('за адресою зараз'), p.light, null)
+          : (tr('Є відключення'), r.notice!.split('\n').first, p.dark, null);
     }
     final today =
         s.days[s.today]?[a.queue] ?? s.days[kyivToday(widget.now)]?[a.queue];
     if (s.days.isEmpty && r.news.isNotEmpty) {
       return (
-        'ГПВ не опубліковано',
-        'є свіжі повідомлення обленерго',
+        tr('ГПВ не опубліковано'),
+        tr('є свіжі повідомлення обленерго'),
         p.muted,
         null
       );
     }
     if (s.days.isEmpty || !s.queueNames.containsKey(a.queue)) {
-      return ('Світло є', 'відключень не заплановано', p.light, today);
+      return (tr('Світло є'), tr('відключень не заплановано'), p.light, today);
     }
     final st = QueueStatus.compute(s.intervalsFor(a.queue), widget.now);
     final cur = st.current;
     if (cur == null) {
-      return ('Невідомо', 'графік на зараз не опубліковано', p.muted, today);
+      return (tr('Невідомо'), tr('графік на зараз не опубліковано'), p.muted, today);
     }
     final left = formatDuration(cur.end - widget.now);
     return switch (cur.power) {
       Power.on => (
-          'Світло є',
+          tr('Світло є'),
           st.nextOff == null
-              ? 'відключень далі не заплановано'
-              : 'вимкнуть о ${kyivTime(st.nextOff!.start)}',
+              ? tr('відключень далі не заплановано')
+              : tr('вимкнуть о {0}', [kyivTime(st.nextOff!.start)]),
           p.light,
           today
         ),
       Power.off => (
-          'Світла немає',
-          'увімкнуть о ${kyivTime(cur.end)} · ще $left',
+          tr('Світла немає'),
+          tr('увімкнуть о {0} · ще {1}', [kyivTime(cur.end), left]),
           p.dark,
           today
         ),
       Power.maybe => (
-          'Можливо вимкнуть',
-          'до ${kyivTime(cur.end)}',
+          tr('Можливо вимкнуть'),
+          tr('до {0}', [kyivTime(cur.end)]),
           p.maybe,
           today
         ),

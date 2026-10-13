@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../models.dart';
 import '../theme.dart';
+import '../i18n.dart';
 
 /// Смуга дня: 48 клітинок по 30 хв і риска «зараз».
 class DayStrip extends StatelessWidget {
@@ -99,9 +100,9 @@ class Legend extends StatelessWidget {
           ],
         );
     return Wrap(spacing: 16, runSpacing: 6, children: [
-      item(Power.on, 'є світло'),
-      item(Power.off, 'немає'),
-      item(Power.maybe, 'можливо'),
+      item(Power.on, tr('є світло')),
+      item(Power.off, tr('немає')),
+      item(Power.maybe, tr('можливо')),
     ]);
   }
 }

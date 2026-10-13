@@ -4,6 +4,7 @@ import 'package:flutter/foundation.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'address.dart';
+import 'i18n.dart';
 import 'regions.dart';
 import 'theme.dart';
 
@@ -156,6 +157,9 @@ class Settings extends ChangeNotifier {
   ThemeModeSetting get theme => _theme;
   Accent get accent => _accent;
 
+  /// Обрана мова (null — як у системі).
+  AppLang? get lang => chosenLang;
+
   /// Обрана іконка застосунку (ключ із tool/make_icons.py).
   String get appIcon => _appIcon;
   bool get showTomorrow => _showTomorrow;
@@ -180,6 +184,9 @@ class Settings extends ChangeNotifier {
             .firstOrNull ??
         Accent.yellow;
     _appIcon = prefs.getString('app_icon') ?? 'classic';
+    chosenLang = AppLang.values
+        .where((l) => l.name == prefs.getString('lang'))
+        .firstOrNull;
     _showTomorrow = prefs.getBool('show_tomorrow') ?? true;
     _remind = prefs.getBool('remind') ?? false;
     final saved = prefs.getStringList('remind_leads');
@@ -192,6 +199,17 @@ class Settings extends ChangeNotifier {
     _theme = t;
     notifyListeners();
     await (await SharedPreferences.getInstance()).setString('theme', t.name);
+  }
+
+  Future<void> setLang(AppLang? l) async {
+    chosenLang = l;
+    notifyListeners();
+    final prefs = await SharedPreferences.getInstance();
+    if (l == null) {
+      await prefs.remove('lang');
+    } else {
+      await prefs.setString('lang', l.name);
+    }
   }
 
   Future<void> setAccent(Accent a) async {

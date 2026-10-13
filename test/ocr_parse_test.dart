@@ -1,10 +1,12 @@
 import 'package:flutter_test/flutter_test.dart';
+import 'package:svitlo_ua/i18n.dart';
 import 'package:svitlo_ua/sources/common.dart';
 import 'package:svitlo_ua/sources/ocr.dart';
 
 /// Розкладка картинки Чернігівобленерго за 13.10.2026 (1200×1800):
 /// 4 ряди × 3 колонки плиток, у кожній «1.1» і під нею 1–2 інтервали.
 void main() {
+  chosenLang = AppLang.uk;
   test('плитки ГПВ із картинки', () {
     const cols = [219.0, 603.0, 990.0];
     const rows = [309.0, 699.0, 1080.0, 1470.0];

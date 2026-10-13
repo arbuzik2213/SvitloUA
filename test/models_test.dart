@@ -1,9 +1,11 @@
 import 'package:flutter_test/flutter_test.dart';
+import 'package:svitlo_ua/i18n.dart';
 import 'package:svitlo_ua/models.dart';
 import 'package:svitlo_ua/sources/common.dart';
 import 'package:svitlo_ua/sources/yasno.dart';
 
 void main() {
+  chosenLang = AppLang.uk;
   // 12.10.2026 00:00 за Києвом (UTC+3).
   const day = 1791752400;
 

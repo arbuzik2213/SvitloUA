@@ -11,6 +11,7 @@ import '../sources/dtek_bridge.dart';
 import '../sources/regional.dart';
 import '../theme.dart';
 import '../widgets/pressable.dart';
+import '../i18n.dart';
 
 /// Результат вибору: область і, якщо треба, адреса / черга.
 class AddressResult {
@@ -48,7 +49,7 @@ class _TopBar extends StatelessWidget {
           child: Row(mainAxisSize: MainAxisSize.min, children: [
             Icon(CupertinoIcons.back, color: p.ink, size: 22),
             const SizedBox(width: 2),
-            Text('Назад', style: body(16, color: p.ink)),
+            Text(tr('Назад'), style: body(16, color: p.ink)),
           ]),
         ),
       ),
@@ -196,9 +197,9 @@ class _OblastScreenState extends State<OblastScreen> {
   }
 
   String _subtitle(Oblast o) {
-    if (o.requiresAddress) return '${o.company} · за адресою';
+    if (o.requiresAddress) return tr('{0} · за адресою', [o.company]);
     if (o.needsAddress) return o.company;
-    return '${o.company} · графік на сайті';
+    return tr('{0} · графік на сайті', [o.company]);
   }
 
   @override
@@ -206,7 +207,9 @@ class _OblastScreenState extends State<OblastScreen> {
     final p = context.palette;
     final list = oblasts
         .where((o) =>
-            _q.isEmpty || o.name.toLowerCase().contains(_q.toLowerCase()))
+            _q.isEmpty ||
+                o.name.toLowerCase().contains(_q.toLowerCase()) ||
+                o.title.toLowerCase().contains(_q.toLowerCase()))
         .toList();
 
     return Scaffold(
@@ -225,15 +228,15 @@ class _OblastScreenState extends State<OblastScreen> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    const _Heading(
+                    _Heading(
                       over: '',
-                      title: 'Де ви живете?',
-                      subtitle: 'Оберіть область — далі знайдемо ваш будинок.',
+                      title: tr('Де ви живете?'),
+                      subtitle: tr('Оберіть область — далі знайдемо ваш будинок.'),
                     ),
                     const SizedBox(height: 20),
                     _Search(
                       controller: _search,
-                      placeholder: 'Область',
+                      placeholder: tr('Область'),
                       onChanged: (v) => setState(() => _q = v.trim()),
                     ),
                     const SizedBox(height: 8),
@@ -378,8 +381,7 @@ class _AddressSearchScreenState extends State<AddressSearchScreen> {
             builder: (_) => QueuePickScreen(
               oblast: widget.oblast,
               path: path,
-              reason: 'Обленерго не повернуло черги для цієї адреси. '
-                  'Оберіть її вручну — номер є в офіційному списку адрес.',
+              reason: tr('Обленерго не повернуло черги для цієї адреси. Оберіть її вручну — номер є в офіційному списку адрес.'),
             ),
           ),
         );
@@ -431,7 +433,7 @@ class _AddressSearchScreenState extends State<AddressSearchScreen> {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      _Heading(over: widget.oblast.title, title: _lv.title),
+                      _Heading(over: widget.oblast.title, title: tr(_lv.title)),
                       if (_chosen.isNotEmpty) ...[
                         const SizedBox(height: 10),
                         Wrap(spacing: 8, runSpacing: 8, children: [
@@ -447,7 +449,7 @@ class _AddressSearchScreenState extends State<AddressSearchScreen> {
                       _Search(
                         key: ValueKey(_level),
                         controller: _search,
-                        placeholder: _lv.placeholder,
+                        placeholder: tr(_lv.placeholder),
                         onChanged: _onChanged,
                         onSubmitted: _lv.freeText ? (v) => _query(v) : null,
                         autofocus: !_source.isLocal || _level > 0,
@@ -492,9 +494,9 @@ class _AddressSearchScreenState extends State<AddressSearchScreen> {
       final q = _search.text.trim();
       final hint = q.length < _lv.minQuery
           ? (_lv.freeText
-              ? 'Введіть назву повністю, без скорочень.'
-              : 'Почніть вводити — підкажемо варіанти.')
-          : 'Нічого не знайдено.';
+              ? tr('Введіть назву повністю, без скорочень.')
+              : tr('Почніть вводити — підкажемо варіанти.'))
+          : tr('Нічого не знайдено.');
       return [
         SliverPadding(
           padding: const EdgeInsets.fromLTRB(20, 16, 20, 0),
@@ -536,7 +538,7 @@ class _AddressSearchScreenState extends State<AddressSearchScreen> {
                         if (AddressSource.queueOf(h) case final q?) ...[
                           const SizedBox(height: 2),
                           Text(
-                            q == 'NONE' ? 'не вимик.' : queueShort(q),
+                            q == 'NONE' ? tr('не вимик.') : queueShort(q),
                             style: numbers(12,
                                 weight: FontWeight.w400, color: p.muted),
                           ),
@@ -558,10 +560,10 @@ class _AddressSearchScreenState extends State<AddressSearchScreen> {
           itemCount: _results.length,
           itemBuilder: (_, i) => _Row(
             title: _lv.freeText
-                ? 'Шукати «${_results[i].label}»'
+                ? tr('Шукати «{0}»', [_results[i].label])
                 : _results[i].label,
             subtitle: (_results[i].extra['otg'] as String?)?.isNotEmpty == true
-                ? '${_results[i].extra['otg']} громада'
+                ? tr('{0} громада', [_results[i].extra['otg']])
                 : null,
             onTap: () => _pick(_results[i]),
           ),
@@ -640,10 +642,9 @@ class QueuePickScreen extends StatelessWidget {
                 children: [
                   _Heading(
                     over: oblast.title,
-                    title: 'Ваша черга',
+                    title: tr('Ваша черга'),
                     subtitle: reason ??
-                        'Оберіть номер своєї черги — і побачите графік '
-                            'з сайту ${oblast.company}.',
+                        tr('Оберіть номер своєї черги — і побачите графік з сайту {0}.', [oblast.company]),
                   ),
                   if (addressSource != null) ...[
                     const SizedBox(height: 14),
@@ -663,7 +664,7 @@ class QueuePickScreen extends StatelessWidget {
                       child: Row(mainAxisSize: MainAxisSize.min, children: [
                         Icon(CupertinoIcons.search, size: 16, color: p.ink),
                         const SizedBox(width: 6),
-                        Text('Не знаю чергу — знайти за адресою',
+                        Text(tr('Не знаю чергу — знайти за адресою'),
                             style: body(15.5,
                                     weight: FontWeight.w600, color: p.ink)
                                 .copyWith(
@@ -726,7 +727,7 @@ class QueueFoundScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final p = context.palette;
-    final word = oblast.id == 'chernivtsi' ? 'група' : 'черга';
+    final word = oblast.id == 'chernivtsi' ? tr('група') : tr('черга');
     return Scaffold(
       body: SafeArea(
         child: Padding(
@@ -742,7 +743,7 @@ class QueueFoundScreen extends StatelessWidget {
                 Text(address.place, style: body(15, color: p.muted)),
               ],
               const SizedBox(height: 18),
-              Text('Ваша $word', style: display(26, color: p.ink)),
+              Text(tr('Ваша {0}', [word]), style: display(26, color: p.ink)),
               const SizedBox(height: 8),
               Container(
                 padding:
@@ -758,8 +759,7 @@ class QueueFoundScreen extends StatelessWidget {
               ),
               const SizedBox(height: 18),
               Text(
-                'Номер визначено за базою ${oblast.company}. '
-                'Графік саме для цієї черги буде на головному екрані.',
+                tr('Номер визначено за базою {0}. Графік саме для цієї черги буде на головному екрані.', [oblast.company]),
                 style: body(15.5, color: p.muted),
               ),
               const Spacer(flex: 2),
@@ -771,7 +771,7 @@ class QueueFoundScreen extends StatelessWidget {
                   alignment: Alignment.center,
                   decoration: BoxDecoration(
                       color: p.ink, borderRadius: BorderRadius.circular(16)),
-                  child: Text('Зберегти',
+                  child: Text(tr('Зберегти'),
                       style:
                           body(16.5, weight: FontWeight.w600, color: p.paper)),
                 ),
@@ -783,7 +783,7 @@ class QueueFoundScreen extends StatelessWidget {
                   width: double.infinity,
                   padding: const EdgeInsets.symmetric(vertical: 14),
                   alignment: Alignment.center,
-                  child: Text('Обрати інший будинок',
+                  child: Text(tr('Обрати інший будинок'),
                       style: body(15.5, color: p.ink)),
                 ),
               ),

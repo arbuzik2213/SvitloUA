@@ -1,10 +1,12 @@
 import 'package:flutter_test/flutter_test.dart';
+import 'package:svitlo_ua/i18n.dart';
 import 'package:svitlo_ua/address.dart';
 import 'package:svitlo_ua/places.dart';
 import 'package:svitlo_ua/reminders.dart';
 import 'package:svitlo_ua/sources/common.dart';
 
 void main() {
+  chosenLang = AppLang.uk;
   test('нагадування за 1 год, 30 хв, 10 хв і в момент відключення', () {
     final day = kyivToday();
     final s = scheduleFromSpans({

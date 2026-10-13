@@ -1,6 +1,7 @@
 import 'dart:convert';
 
 import '../address.dart';
+import '../i18n.dart';
 import '../models.dart';
 import 'address_source.dart';
 import 'common.dart';
@@ -12,8 +13,8 @@ import 'ocr.dart';
 /// (критична інфраструктура тощо).
 class NotInQueueException implements Exception {
   @override
-  String toString() =>
-      'Ця адреса не входить до черг погодинних відключень — за графіком її не вимикають.';
+  String toString() => tr(
+      'Ця адреса не входить до черг погодинних відключень — за графіком її не вимикають.');
 }
 
 /// Сервіси конкретного обленерго.

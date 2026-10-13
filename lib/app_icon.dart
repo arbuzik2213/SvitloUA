@@ -1,16 +1,17 @@
 import 'package:flutter/foundation.dart';
 import 'package:flutter_dynamic_icon_plus/flutter_dynamic_icon_plus.dart';
+import 'i18n.dart';
 
 /// Варіанти іконки (див. tool/make_icons.py) і їхні назви для меню.
-const appIcons = <(String, String)>[
-  ('classic', 'Класична'),
-  ('orange', 'Помаранчева'),
-  ('green', 'Зелена'),
-  ('blue', 'Блакитна'),
-  ('violet', 'Фіолетова'),
-  ('pink', 'Рожева'),
-  ('light', 'Світла'),
-  ('sun', 'Сонячна'),
+List<(String, String)> get appIcons => [
+  ('classic', tr('Класична')),
+  ('orange', tr('Помаранчева')),
+  ('green', tr('Зелена')),
+  ('blue', tr('Блакитна')),
+  ('violet', tr('Фіолетова')),
+  ('pink', tr('Рожева')),
+  ('light', tr('Світла')),
+  ('sun', tr('Сонячна')),
 ];
 
 bool get appIconSupported =>

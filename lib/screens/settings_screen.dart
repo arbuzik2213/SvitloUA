@@ -8,6 +8,7 @@ import '../places.dart';
 import '../reminders.dart';
 import '../theme.dart';
 import '../widgets/pressable.dart';
+import '../i18n.dart';
 
 class SettingsScreen extends StatelessWidget {
   const SettingsScreen({super.key});
@@ -86,17 +87,17 @@ class SettingsScreen extends StatelessWidget {
                     padding: const EdgeInsets.fromLTRB(0, 8, 16, 8),
                     child: Row(mainAxisSize: MainAxisSize.min, children: [
                       Icon(CupertinoIcons.back, color: p.ink, size: 22),
-                      const SizedBox(width: 2),
-                      Text('Графіки', style: body(16, color: p.ink)),
+                      SizedBox(width: 2),
+                      Text(tr('Графіки'), style: body(16, color: p.ink)),
                     ]),
                   ),
                 ),
               ),
-              const SizedBox(height: 12),
-              Text('Налаштування', style: display(30, color: p.ink)),
-              section('Вигляд', [
+              SizedBox(height: 12),
+              Text(tr('Налаштування'), style: display(30, color: p.ink)),
+              section(tr('Вигляд'), [
                 Padding(
-                  padding: const EdgeInsets.all(12),
+                  padding: EdgeInsets.all(12),
                   child: SizedBox(
                     width: double.infinity,
                     child: CupertinoSlidingSegmentedControl<ThemeModeSetting>(
@@ -104,11 +105,11 @@ class SettingsScreen extends StatelessWidget {
                       backgroundColor: p.line.withValues(alpha: 0.6),
                       thumbColor: p.paper,
                       children: {
-                        for (final (m, t) in const [
-                          (ThemeModeSetting.system, 'Авто'),
-                          (ThemeModeSetting.light, 'Світла'),
-                          (ThemeModeSetting.dark, 'Темна'),
-                          (ThemeModeSetting.black, 'Чорна'),
+                        for (final (m, t) in [
+                          (ThemeModeSetting.system, tr('Авто')),
+                          (ThemeModeSetting.light, tr('Світла')),
+                          (ThemeModeSetting.dark, tr('Темна')),
+                          (ThemeModeSetting.black, tr('Чорна')),
                         ])
                           m: Padding(
                             padding: const EdgeInsets.symmetric(vertical: 8),
@@ -129,7 +130,7 @@ class SettingsScreen extends StatelessWidget {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Text('Колір', style: body(14, color: p.muted)),
+                      Text(tr('Колір'), style: body(14, color: p.muted)),
                       const SizedBox(height: 12),
                       Wrap(spacing: 12, runSpacing: 12, children: [
                         for (final a in Accent.values)
@@ -168,7 +169,7 @@ class SettingsScreen extends StatelessWidget {
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        Text('Іконка застосунку',
+                        Text(tr('Іконка застосунку'),
                             style: body(14, color: p.muted)),
                         const SizedBox(height: 12),
                         LayoutBuilder(builder: (context, c) {
@@ -218,7 +219,7 @@ class SettingsScreen extends StatelessWidget {
                             TargetPlatform.android) ...[
                           const SizedBox(height: 10),
                           Text(
-                            'На Android нова іконка зʼявиться після закриття застосунку.',
+                            tr('На Android нова іконка зʼявиться після закриття застосунку.'),
                             style: body(12.5, color: p.muted),
                           ),
                         ],
@@ -226,11 +227,24 @@ class SettingsScreen extends StatelessWidget {
                     ),
                   ),
               ]),
-              section('Нагадування', [
+              section(tr('Мова'), [
+                for (final (l, name) in [
+                  (null, tr('Як у системі')),
+                  for (final l in AppLang.values) (l, l.nativeName),
+                ])
+                  row(
+                    name,
+                    onTap: () => s.setLang(l),
+                    trailing: s.lang == l
+                        ? Icon(CupertinoIcons.checkmark, size: 18, color: p.ink)
+                        : null,
+                  ),
+              ]),
+              section(tr('Нагадування'), [
                 row(
-                  'Нагадувати перед відключенням',
+                  tr('Нагадувати перед відключенням'),
                   subtitle:
-                      'Сповіщення на телефоні за графіком усіх ваших місць',
+                      tr('Сповіщення на телефоні за графіком усіх ваших місць'),
                   trailing: CupertinoSwitch(
                     value: s.remind,
                     activeTrackColor: p.light,
@@ -240,12 +254,12 @@ class SettingsScreen extends StatelessWidget {
                         showCupertinoDialog<void>(
                           context: context,
                           builder: (c) => CupertinoAlertDialog(
-                            title: const Text('Сповіщення вимкнені'),
-                            content: const Text(
-                                'Дозвольте сповіщення для «Світло» в налаштуваннях телефону.'),
+                            title: Text(tr('Сповіщення вимкнені')),
+                            content: Text(
+                                tr('Дозвольте сповіщення для «Світло» в налаштуваннях телефону.')),
                             actions: [
                               CupertinoDialogAction(
-                                  child: const Text('OK'),
+                                  child: Text('OK'),
                                   onPressed: () => Navigator.pop(c)),
                             ],
                           ),
@@ -259,19 +273,19 @@ class SettingsScreen extends StatelessWidget {
                 if (s.remind) ...[
                   Container(
                     width: double.infinity,
-                    padding: const EdgeInsets.fromLTRB(16, 12, 16, 14),
+                    padding: EdgeInsets.fromLTRB(16, 12, 16, 14),
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        Text('Коли нагадати (можна кілька)',
+                        Text(tr('Коли нагадати (можна кілька)'),
                             style: body(14, color: p.muted)),
-                        const SizedBox(height: 10),
+                        SizedBox(height: 10),
                         Wrap(spacing: 8, runSpacing: 8, children: [
-                          for (final (m, t) in const [
-                            (60, 'За 1 год'),
-                            (30, 'За 30 хв'),
-                            (10, 'За 10 хв'),
-                            (0, 'Коли вимкнуть'),
+                          for (final (m, t) in [
+                            (60, tr('За 1 год')),
+                            (30, tr('За 30 хв')),
+                            (10, tr('За 10 хв')),
+                            (0, tr('Коли вимкнуть')),
                           ])
                             Pressable(
                               onTap: () => s.toggleLead(m),
@@ -309,8 +323,8 @@ class SettingsScreen extends StatelessWidget {
                     ),
                   ),
                   row(
-                    'Коли світло повернуть',
-                    subtitle: 'Сповіщення в час увімкнення за графіком',
+                    tr('Коли світло повернуть'),
+                    subtitle: tr('Сповіщення в час увімкнення за графіком'),
                     trailing: CupertinoSwitch(
                       value: s.remindBack,
                       activeTrackColor: p.light,
@@ -319,11 +333,11 @@ class SettingsScreen extends StatelessWidget {
                   ),
                 ],
               ]),
-              section('Графік', [
+              section(tr('Графік'), [
                 row(
-                  'Показувати завтра',
+                  tr('Показувати завтра'),
                   subtitle:
-                      'Графік на наступний день, коли обленерго його опублікує',
+                      tr('Графік на наступний день, коли обленерго його опублікує'),
                   trailing: CupertinoSwitch(
                     value: s.showTomorrow,
                     activeTrackColor: p.light,
@@ -331,18 +345,18 @@ class SettingsScreen extends StatelessWidget {
                   ),
                 ),
               ]),
-              section('Дані', [
+              section(tr('Дані'), [
                 row(
-                  'Очистити збережені графіки',
-                  subtitle: 'Кеш для роботи без мережі. Ваші місця залишаться.',
+                  tr('Очистити збережені графіки'),
+                  subtitle: tr('Кеш для роботи без мережі. Ваші місця залишаться.'),
                   onTap: () async {
                     final n = await s.clearCache();
                     if (!context.mounted) return;
                     showCupertinoDialog<void>(
                       context: context,
                       builder: (c) => CupertinoAlertDialog(
-                        title: const Text('Готово'),
-                        content: Text('Видалено збережених графіків: $n'),
+                        title: Text(tr('Готово')),
+                        content: Text(tr('Видалено збережених графіків: {0}', [n])),
                         actions: [
                           CupertinoDialogAction(
                               child: const Text('OK'),
@@ -353,17 +367,16 @@ class SettingsScreen extends StatelessWidget {
                   },
                 ),
               ]),
-              section('Про застосунок', [
-                row('Версія',
+              section(tr('Про застосунок'), [
+                row(tr('Версія'),
                     trailing: Text(version, style: body(15, color: p.muted))),
                 row(
-                  'Звідки графіки',
+                  tr('Звідки графіки'),
                   subtitle:
-                      'Yasno, сайти DTEK і обласних обленерго. Застосунок неофіційний: '
-                      'графік може змінитися — у сумнівах перевіряйте сайт обленерго.',
+                      tr('Yasno, сайти DTEK і обласних обленерго. Застосунок неофіційний: графік може змінитися — у сумнівах перевіряйте сайт обленерго.'),
                 ),
                 row(
-                  'Код на GitHub',
+                  tr('Код на GitHub'),
                   trailing: Icon(CupertinoIcons.arrow_up_right,
                       size: 16, color: p.muted),
                   onTap: () => launchUrl(

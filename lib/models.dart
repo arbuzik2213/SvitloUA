@@ -1,3 +1,5 @@
+import 'i18n.dart';
+
 /// Стан електропостачання в одному 30-хвилинному слоті.
 enum Power { on, off, maybe }
 
@@ -223,34 +225,10 @@ String kyivTime(int unix) {
   return '${t.hour.toString().padLeft(2, '0')}:${t.minute.toString().padLeft(2, '0')}';
 }
 
-const _weekdays = [
-  'понеділок',
-  'вівторок',
-  'середа',
-  'четвер',
-  'пʼятниця',
-  'субота',
-  'неділя'
-];
-const _months = [
-  'січня',
-  'лютого',
-  'березня',
-  'квітня',
-  'травня',
-  'червня',
-  'липня',
-  'серпня',
-  'вересня',
-  'жовтня',
-  'листопада',
-  'грудня',
-];
-
 /// "12 жовтня, понеділок"
 String kyivDate(int unix) {
   final t = toKyiv(unix);
-  return '${t.day} ${_months[t.month - 1]}, ${_weekdays[t.weekday - 1]}';
+  return formatDayMonth(t.day, t.month, t.weekday);
 }
 
 /// "22 жовтня 2025" — з роком, якщо дата не цього року.
@@ -258,7 +236,7 @@ String kyivDateWithYear(int unix, {int? now}) {
   final t = toKyiv(unix);
   final n = toKyiv(now ?? DateTime.now().millisecondsSinceEpoch ~/ 1000);
   if (t.year == n.year) return kyivDate(unix);
-  return '${t.day} ${_months[t.month - 1]} ${t.year}';
+  return formatDayMonth(t.day, t.month, t.weekday, year: t.year);
 }
 
 /// "12.10"
@@ -288,7 +266,5 @@ DateTime toKyiv(int unix) {
 String formatDuration(int seconds) {
   final h = seconds ~/ 3600;
   final m = (seconds % 3600) ~/ 60;
-  if (h == 0) return '$m хв';
-  if (m == 0) return '$h год';
-  return '$h год $m хв';
+  return formatHoursMinutes(h, m);
 }

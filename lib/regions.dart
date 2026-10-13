@@ -1,3 +1,5 @@
+import 'i18n.dart';
+
 /// Звідки беремо графік і чергу за адресою.
 enum RegionKind {
   /// API Yasno (Київ, Дніпропетровщина).
@@ -63,7 +65,8 @@ class Oblast {
     this.note,
   });
 
-  String get title => id == 'kyiv' ? name : '$name область';
+  /// «Вінницька область» / «Vinnytsia Oblast».
+  String get title => tr(id == 'kyiv' ? name : '$name область');
 
   /// Користувач обирає адресу (і черга визначається сама).
   bool get findsByAddress =>

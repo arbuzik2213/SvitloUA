@@ -17,6 +17,7 @@ import 'all_queues_screen.dart';
 import 'places_screen.dart' show askPlaceName;
 import 'article_screen.dart';
 import '../sources/news.dart';
+import '../i18n.dart';
 
 /// Графік одного збереженого місця.
 class PlaceScreen extends StatefulWidget {
@@ -137,7 +138,7 @@ class _PlaceScreenState extends State<PlaceScreen> with WidgetsBindingObserver {
       MaterialPageRoute(
         builder: (_) => AllQueuesScreen(
           schedule: _result!.schedule,
-          regionName: _oblast!.name,
+          regionName: _oblast!.title,
           now: _now,
           selected: _queue,
         ),
@@ -184,16 +185,16 @@ class _PlaceScreenState extends State<PlaceScreen> with WidgetsBindingObserver {
     final ok = await showCupertinoDialog<bool>(
       context: context,
       builder: (c) => CupertinoAlertDialog(
-        title: Text('Видалити «${_place?.name}»?'),
+        title: Text(tr('Видалити «{0}»?', [_place?.name])),
         content:
-            const Text('Графік зникне зі списку. Додати його можна знову.'),
+            Text(tr('Графік зникне зі списку. Додати його можна знову.')),
         actions: [
           CupertinoDialogAction(
-              child: const Text('Скасувати'),
+              child: Text(tr('Скасувати')),
               onPressed: () => Navigator.pop(c, false)),
           CupertinoDialogAction(
               isDestructiveAction: true,
-              child: const Text('Видалити'),
+              child: Text(tr('Видалити')),
               onPressed: () => Navigator.pop(c, true)),
         ],
       ),
@@ -214,23 +215,23 @@ class _PlaceScreenState extends State<PlaceScreen> with WidgetsBindingObserver {
                 Navigator.pop(c);
                 _rename();
               },
-              child: const Text('Перейменувати')),
+              child: Text(tr('Перейменувати'))),
           CupertinoActionSheetAction(
               onPressed: () {
                 Navigator.pop(c);
                 _changeAddress();
               },
-              child: const Text('Змінити адресу чи чергу')),
+              child: Text(tr('Змінити адресу чи чергу'))),
           CupertinoActionSheetAction(
               isDestructiveAction: true,
               onPressed: () {
                 Navigator.pop(c);
                 _delete();
               },
-              child: const Text('Видалити')),
+              child: Text(tr('Видалити'))),
         ],
         cancelButton: CupertinoActionSheetAction(
-            onPressed: () => Navigator.pop(c), child: const Text('Скасувати')),
+            onPressed: () => Navigator.pop(c), child: Text(tr('Скасувати'))),
       ),
     );
   }
@@ -245,7 +246,7 @@ class _PlaceScreenState extends State<PlaceScreen> with WidgetsBindingObserver {
               child: Row(mainAxisSize: MainAxisSize.min, children: [
                 Icon(CupertinoIcons.back, color: p.ink, size: 22),
                 const SizedBox(width: 2),
-                Text('Графіки', style: body(16, color: p.ink)),
+                Text(tr('Графіки'), style: body(16, color: p.ink)),
               ]),
             ),
           ),
@@ -264,7 +265,7 @@ class _PlaceScreenState extends State<PlaceScreen> with WidgetsBindingObserver {
   Widget _header(Palette p, Oblast? oblast) {
     final a = _address;
     final hasLine = a != null && a.hasAddress;
-    final title = hasLine ? a.line : (oblast?.title ?? 'Оберіть');
+    final title = hasLine ? a.line : (oblast?.title ?? tr('Оберіть'));
     final sub = !hasLine
         ? null
         : [if (a.place.isNotEmpty) a.place, if (oblast != null) oblast.title]
@@ -282,7 +283,7 @@ class _PlaceScreenState extends State<PlaceScreen> with WidgetsBindingObserver {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text(
-                      (_place?.name ?? (hasLine ? 'Адреса' : 'Область'))
+                      (_place?.name ?? (hasLine ? tr('Адреса') : tr('Область')))
                           .toUpperCase(),
                       style: label(p.muted)),
                   const SizedBox(height: 4),
@@ -322,7 +323,7 @@ class _PlaceScreenState extends State<PlaceScreen> with WidgetsBindingObserver {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.end,
                 children: [
-                  Text('ЧЕРГА', style: label(p.muted).copyWith(fontSize: 10)),
+                  Text(tr('ЧЕРГА'), style: label(p.muted).copyWith(fontSize: 10)),
                   const SizedBox(height: 2),
                   Text(queueShort(_queue!),
                       style:
@@ -341,23 +342,23 @@ class _PlaceScreenState extends State<PlaceScreen> with WidgetsBindingObserver {
       if (!_restored) return const [];
       return [
         const SizedBox(height: 120),
-        Text('Коли вимкнуть світло', style: display(28, color: p.ink)),
+        Text(tr('Коли вимкнуть світло'), style: display(28, color: p.ink)),
         const SizedBox(height: 12),
         Text(
-          'Введіть адресу — і побачите графік відключень саме для вашого будинку.',
+          tr('Введіть адресу — і побачите графік відключень саме для вашого будинку.'),
           style: body(16, color: p.muted),
         ),
         const SizedBox(height: 24),
-        _TextButton(text: 'Ввести адресу', onTap: _changeAddress, filled: true),
+        _TextButton(text: tr('Ввести адресу'), onTap: _changeAddress, filled: true),
       ];
     }
 
     if (_address == null) {
       return [
         const SizedBox(height: 120),
-        Text('Вкажіть адресу', style: display(28, color: p.ink)),
+        Text(tr('Вкажіть адресу'), style: display(28, color: p.ink)),
         const SizedBox(height: 24),
-        _TextButton(text: 'Ввести адресу', onTap: _changeAddress, filled: true),
+        _TextButton(text: tr('Ввести адресу'), onTap: _changeAddress, filled: true),
       ];
     }
 
@@ -370,7 +371,7 @@ class _PlaceScreenState extends State<PlaceScreen> with WidgetsBindingObserver {
           if (oblast.kind == RegionKind.dtek) ...[
             const SizedBox(height: 14),
             Center(
-              child: Text('Завантажуємо графік з сайту DTEK…',
+              child: Text(tr('Завантажуємо графік з сайту DTEK…'),
                   style: body(14, color: p.muted)),
             ),
           ],
@@ -378,11 +379,11 @@ class _PlaceScreenState extends State<PlaceScreen> with WidgetsBindingObserver {
       }
       return [
         const SizedBox(height: 80),
-        Text('Не вийшло\nзавантажити', style: display(26, color: p.ink)),
+        Text(tr('Не вийшло\nзавантажити'), style: display(26, color: p.ink)),
         const SizedBox(height: 12),
         Text(_error!, style: body(14, color: p.muted)),
         const SizedBox(height: 24),
-        _TextButton(text: 'Ще раз', onTap: _load, filled: true),
+        _TextButton(text: tr('Ще раз'), onTap: _load, filled: true),
       ];
     }
 
@@ -394,7 +395,7 @@ class _PlaceScreenState extends State<PlaceScreen> with WidgetsBindingObserver {
       widgets.add(Padding(
         padding: const EdgeInsets.only(top: 8),
         child: Text(
-          'Немає зʼєднання — показано збережений графік.',
+          tr('Немає зʼєднання — показано збережений графік.'),
           style: body(13.5, color: p.muted),
         ),
       ));
@@ -421,8 +422,10 @@ class _PlaceScreenState extends State<PlaceScreen> with WidgetsBindingObserver {
 
     widgets.add(const SizedBox(height: 40));
     widgets.add(Text(
-      'Дані: ${schedule.source}'
-      '${schedule.updated.isEmpty ? '' : '\nОновлено ${schedule.updated}'}',
+      [
+        tr('Дані: {0}', [schedule.source]),
+        if (schedule.updated.isNotEmpty) tr('Оновлено {0}', [schedule.updated]),
+      ].join('\n'),
       style: body(12, color: p.muted, height: 1.5),
     ));
     return widgets;
@@ -431,11 +434,10 @@ class _PlaceScreenState extends State<PlaceScreen> with WidgetsBindingObserver {
   /// Обленерго ще не опублікувало графік (Вінниця, Кіровоград, Херсон).
   List<Widget> _unpublished(Palette p, Oblast oblast) => [
         const SizedBox(height: 28),
-        Text('Графік ГПВ\nне опубліковано', style: display(26, color: p.ink)),
+        Text(tr('Графік ГПВ\nне опубліковано'), style: display(26, color: p.ink)),
         const SizedBox(height: 12),
         Text(
-          '${oblast.company} зараз не публікує погодинний графік. '
-          'Щойно він зʼявиться в їхніх повідомленнях — застосунок покаже його тут.',
+          tr('{0} зараз не публікує погодинний графік. Щойно він зʼявиться в їхніх повідомленнях — застосунок покаже його тут.', [oblast.company]),
           style: body(15, color: p.muted),
         ),
       ];
@@ -443,7 +445,7 @@ class _PlaceScreenState extends State<PlaceScreen> with WidgetsBindingObserver {
   /// Останні повідомлення обленерго — читаються прямо в застосунку.
   List<Widget> _newsSection(Palette p, List<NewsItem> news) => [
         const SizedBox(height: 36),
-        Text('ПОВІДОМЛЕННЯ ОБЛЕНЕРГО', style: label(p.muted)),
+        Text(tr('ПОВІДОМЛЕННЯ ОБЛЕНЕРГО'), style: label(p.muted)),
         const SizedBox(height: 6),
         for (final n in news.take(8))
           Pressable(
@@ -479,13 +481,13 @@ class _PlaceScreenState extends State<PlaceScreen> with WidgetsBindingObserver {
       const SizedBox(height: 28),
       Text(
         r.notice == null
-            ? 'Зараз відключень\nза адресою немає'
-            : 'Є відключення',
+            ? tr('Зараз відключень\nза адресою немає')
+            : tr('Є відключення'),
         style: display(26, color: p.ink),
       ),
       const SizedBox(height: 12),
       if (oblast.note != null)
-        Text(oblast.note!, style: body(15, color: p.muted)),
+        Text(tr(oblast.note!), style: body(15, color: p.muted)),
     ];
   }
 
@@ -497,13 +499,12 @@ class _PlaceScreenState extends State<PlaceScreen> with WidgetsBindingObserver {
         child: DayDial(
           day: DaySchedule(day, List.filled(48, Power.on)),
           now: _now,
-          child: _dialCenter(p, 'Світло є', 'відключень не\nзаплановано', null),
+          child: _dialCenter(p, tr('Світло є'), tr('відключень не\nзаплановано'), null),
         ),
       ),
       const SizedBox(height: 28),
       Text(
-        'Зараз графік відключень для вашої адреси не діє. '
-        'Якщо він зʼявиться — потягніть екран вниз, щоб оновити.',
+        tr('Зараз графік відключень для вашої адреси не діє. Якщо він зʼявиться — потягніть екран вниз, щоб оновити.'),
         style: body(15, color: p.muted),
       ),
     ];
@@ -512,16 +513,15 @@ class _PlaceScreenState extends State<PlaceScreen> with WidgetsBindingObserver {
   List<Widget> _queueMissing(Palette p) {
     return [
       const SizedBox(height: 64),
-      Text('Черги ${queueShort(_queue ?? '')}\nнемає в графіку',
+      Text(tr('Черги {0}\nнемає в графіку', [queueShort(_queue ?? '')]),
           style: display(26, color: p.ink)),
       const SizedBox(height: 12),
       Text(
-        'Графік опубліковано, але вашої черги в ньому немає — '
-        'найімовірніше, відключень для неї не заплановано.',
+        tr('Графік опубліковано, але вашої черги в ньому немає — найімовірніше, відключень для неї не заплановано.'),
         style: body(15.5, color: p.muted),
       ),
       const SizedBox(height: 24),
-      _TextButton(text: 'Усі черги', onTap: _openAllQueues),
+      _TextButton(text: tr('Усі черги'), onTap: _openAllQueues),
     ];
   }
 
@@ -541,25 +541,25 @@ class _PlaceScreenState extends State<PlaceScreen> with WidgetsBindingObserver {
     String subtitle;
     String? left;
     if (current == null) {
-      title = 'Невідомо';
-      subtitle = 'графік на зараз\nще не опубліковано';
+      title = tr('Невідомо');
+      subtitle = tr('графік на зараз\nще не опубліковано');
     } else {
       final ends = current.end;
       final endsText = _isLastSlot(intervals, current)
-          ? 'до кінця графіка'
-          : 'до ${kyivTime(ends)}';
+          ? tr('до кінця графіка')
+          : tr('до {0}', [kyivTime(ends)]);
       switch (current.power) {
         case Power.on:
-          title = 'Світло є';
+          title = tr('Світло є');
         case Power.off:
-          title = 'Світла немає';
+          title = tr('Світла немає');
         case Power.maybe:
-          title = 'Можливо';
+          title = tr('Можливо');
       }
       subtitle = current.power == Power.off
-          ? 'увімкнуть о ${kyivTime(ends)}'
+          ? tr('увімкнуть о {0}', [kyivTime(ends)])
           : endsText;
-      left = 'ще ${formatDuration(ends - _now)}';
+      left = tr('ще {0}', [formatDuration(ends - _now)]);
     }
 
     final widgets = <Widget>[
@@ -578,14 +578,13 @@ class _PlaceScreenState extends State<PlaceScreen> with WidgetsBindingObserver {
     final next = status.nextOff;
     if (current?.power != Power.off) {
       widgets.add(_NextCard(
-        title: 'НАСТУПНЕ ВІДКЛЮЧЕННЯ',
+        title: tr('НАСТУПНЕ ВІДКЛЮЧЕННЯ'),
         value: next == null
-            ? 'Не заплановано'
+            ? tr('Не заплановано')
             : '${kyivTime(next.start)} – ${kyivTime(next.end)}',
         note: next == null
-            ? 'в опублікованому графіку'
-            : '${_dayWord(schedule, next.start)} · ${formatDuration(next.duration)}'
-                ' · через ${formatDuration(next.start - _now)}',
+            ? tr('в опублікованому графіку')
+            : tr('{0} · {1} · через {2}', [_dayWord(schedule, next.start), formatDuration(next.duration), formatDuration(next.start - _now)]),
       ));
     }
 
@@ -605,7 +604,7 @@ class _PlaceScreenState extends State<PlaceScreen> with WidgetsBindingObserver {
           border: Border.symmetric(horizontal: BorderSide(color: p.line)),
         ),
         child: Row(children: [
-          Text('Графік усіх черг',
+          Text(tr('Графік усіх черг'),
               style: body(16, weight: FontWeight.w500, color: p.ink)),
           const Spacer(),
           Icon(CupertinoIcons.chevron_right, size: 16, color: p.muted),
@@ -621,8 +620,8 @@ class _PlaceScreenState extends State<PlaceScreen> with WidgetsBindingObserver {
   String _dayWord(RegionSchedule schedule, int t) {
     final dayStart =
         schedule.sortedDays.lastWhere((d) => d <= t, orElse: () => t);
-    if (dayStart == schedule.today) return 'сьогодні';
-    if (dayStart > schedule.today) return 'завтра';
+    if (dayStart == schedule.today) return tr('сьогодні');
+    if (dayStart > schedule.today) return tr('завтра');
     return kyivShortDate(t);
   }
 
@@ -662,9 +661,9 @@ class _PlaceScreenState extends State<PlaceScreen> with WidgetsBindingObserver {
             (iv) => iv.power != Power.on && iv.start < dayEnd && iv.end > day)
         .toList();
     final heading = day == schedule.today
-        ? 'Сьогодні'
+        ? tr('Сьогодні')
         : day > schedule.today
-            ? 'Завтра'
+            ? tr('Завтра')
             : '';
 
     return [
@@ -688,7 +687,7 @@ class _PlaceScreenState extends State<PlaceScreen> with WidgetsBindingObserver {
       DayStrip(day: sch, now: _now),
       const SizedBox(height: 14),
       if (off.isEmpty)
-        Text('Відключень немає', style: body(15, color: p.muted))
+        Text(tr('Відключень немає'), style: body(15, color: p.muted))
       else ...[
         for (final iv in off)
           Container(
@@ -714,7 +713,7 @@ class _PlaceScreenState extends State<PlaceScreen> with WidgetsBindingObserver {
               const Spacer(),
               Text(
                 iv.power == Power.maybe
-                    ? 'можливо'
+                    ? tr('можливо')
                     : formatDuration((iv.end > dayEnd ? dayEnd : iv.end) -
                         (iv.start < day ? day : iv.start)),
                 style: numbers(14, weight: FontWeight.w400, color: p.muted),
@@ -723,7 +722,7 @@ class _PlaceScreenState extends State<PlaceScreen> with WidgetsBindingObserver {
           ),
         const SizedBox(height: 10),
         Text(
-          'Разом без світла: ${formatDuration(sch.offSeconds)}',
+          tr('Разом без світла: {0}', [formatDuration(sch.offSeconds)]),
           style: body(13.5, color: p.muted),
         ),
       ],
@@ -747,7 +746,7 @@ class _NoticeCard extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text('ЗАРАЗ ДЛЯ ВАШОГО БУДИНКУ', style: label(p.light)),
+          Text(tr('ЗАРАЗ ДЛЯ ВАШОГО БУДИНКУ'), style: label(p.light)),
           const SizedBox(height: 8),
           Text(text, style: body(15.5, color: Colors.white, height: 1.4)),
         ],

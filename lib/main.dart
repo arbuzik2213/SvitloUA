@@ -1,5 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:flutter_localizations/flutter_localizations.dart';
+
+import 'i18n.dart';
 
 import 'places.dart';
 import 'screens/places_screen.dart';
@@ -22,6 +25,13 @@ class SvitloApp extends StatelessWidget {
       builder: (context, _) => MaterialApp(
         title: 'Світло',
         debugShowCheckedModeBanner: false,
+        locale: chosenLang == null ? null : Locale(chosenLang!.name),
+        supportedLocales: [for (final l in AppLang.values) Locale(l.name)],
+        localizationsDelegates: const [
+          GlobalMaterialLocalizations.delegate,
+          GlobalCupertinoLocalizations.delegate,
+          GlobalWidgetsLocalizations.delegate,
+        ],
         theme: buildTheme(Brightness.light, accent: Settings.instance.accent),
         darkTheme: buildTheme(Brightness.dark,
             accent: Settings.instance.accent,

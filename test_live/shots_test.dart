@@ -9,6 +9,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:svitlo_ua/address.dart';
 import 'package:svitlo_ua/regions.dart';
 import 'package:svitlo_ua/screens/address_screen.dart';
+import 'package:svitlo_ua/i18n.dart';
 import 'package:svitlo_ua/places.dart';
 import 'package:svitlo_ua/screens/place_screen.dart';
 import 'package:svitlo_ua/screens/places_screen.dart';
@@ -143,5 +144,38 @@ void main() {
             theme: buildTheme(Brightness.dark, accent: Accent.blue, black: true),
             home: const PlacesScreen()));
     await expectLater(find.byType(MaterialApp), matchesGoldenFile('shots/menu_black_blue.png'));
+  });
+
+  testWidgets('english', (t) async {
+    phone(t);
+    final zh = SavedAddress(oblastId: 'zhytomyr', path: const [
+      AddressOption('7', 'Житомирський'),
+      AddressOption('16657', 'місто Житомир'),
+      AddressOption('173934', 'вул. Київська'),
+      AddressOption('59', '59', {'queue': 'GPV1.2'}),
+    ], queue: 'GPV1.2');
+    SharedPreferences.setMockInitialValues({
+      'lang': 'en',
+      'places_v1': jsonEncode([
+        Place(id: 'a', name: 'Home', oblastId: 'kyiv',
+            address: const SavedAddress(oblastId: 'kyiv', path: [], queue: 'GPV20.1')).toJson(),
+        Place(id: 'b', name: 'Parents', oblastId: 'zhytomyr', address: zh).toJson(),
+        Place(id: 'c', name: 'Grandma', oblastId: 'kirovohrad',
+            address: const SavedAddress(oblastId: 'kirovohrad', path: [], queue: 'GPV3.1')).toJson(),
+      ]),
+    });
+    await t.runAsync(() async {
+      await Settings.instance.load();
+      await PlaceStore.instance.load();
+    });
+    await pumpReal(t, app(const PlacesScreen()));
+    await expectLater(find.byType(MaterialApp), matchesGoldenFile('shots/en_menu.png'));
+  });
+
+  testWidgets('english place', (t) async {
+    phone(t);
+    await pumpReal(t, app(const PlaceScreen(placeId: 'b')));
+    await expectLater(find.byType(MaterialApp), matchesGoldenFile('shots/en_place.png'));
+    chosenLang = AppLang.uk;
   });
 }

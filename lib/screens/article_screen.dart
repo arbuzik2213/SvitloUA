@@ -5,6 +5,7 @@ import '../models.dart';
 import '../sources/news.dart';
 import '../theme.dart';
 import '../widgets/pressable.dart';
+import '../i18n.dart';
 
 /// Повідомлення обленерго, прочитане прямо в застосунку.
 class ArticleScreen extends StatefulWidget {
@@ -32,7 +33,7 @@ class _ArticleScreenState extends State<ArticleScreen> {
       if (mounted) setState(() => _text = t);
     } catch (e) {
       if (mounted) {
-        setState(() => _error = 'Не вдалося завантажити повідомлення.');
+        setState(() => _error = tr('Не вдалося завантажити повідомлення.'));
       }
     }
   }
@@ -58,7 +59,7 @@ class _ArticleScreenState extends State<ArticleScreen> {
                   child: Row(mainAxisSize: MainAxisSize.min, children: [
                     Icon(CupertinoIcons.back, color: p.ink, size: 22),
                     const SizedBox(width: 2),
-                    Text('Назад', style: body(16, color: p.ink)),
+                    Text(tr('Назад'), style: body(16, color: p.ink)),
                   ]),
                 ),
               ),
@@ -80,13 +81,13 @@ class _ArticleScreenState extends State<ArticleScreen> {
               const SizedBox(height: 12),
               Pressable(
                 onTap: _load,
-                child: Text('Ще раз',
+                child: Text(tr('Ще раз'),
                     style: body(15.5, weight: FontWeight.w600, color: p.ink)
                         .copyWith(decoration: TextDecoration.underline)),
               ),
             ] else
               Text(
-                _text!.isEmpty ? 'Повідомлення без тексту.' : _text!,
+                _text!.isEmpty ? tr('Повідомлення без тексту.') : _text!,
                 style: body(16, color: p.ink, height: 1.55),
               ),
           ],

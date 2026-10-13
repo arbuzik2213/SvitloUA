@@ -5,6 +5,7 @@ import 'package:timezone/timezone.dart' as tz;
 
 import 'models.dart';
 import 'places.dart';
+import 'i18n.dart';
 
 /// Одне заплановане нагадування.
 class Reminder {
@@ -29,26 +30,26 @@ List<Reminder> planReminders(
   for (final (place, s) in items) {
     final q = place.address?.queue;
     if (q == null || !s.queueNames.containsKey(q)) continue;
-    final queue = 'черга ${queueShort(q)}';
+    final queue = tr('черга {0}', [queueShort(q)]);
     for (final iv in s.intervalsFor(q)) {
       if (iv.power != Power.off || iv.start > now + 2 * 86400) continue;
       final until =
-          'без світла до ${kyivTime(iv.end)} (${formatDuration(iv.end - iv.start)})';
+          tr('без світла до {0} ({1})', [kyivTime(iv.end), formatDuration(iv.end - iv.start)]);
       for (final lead in leads) {
         final at = iv.start - lead * 60;
         if (at <= now) continue;
         out.add(lead == 0
-            ? Reminder(0, at, '${place.name}: вимикають світло',
-                'Зараз за графіком · $queue · $until')
+            ? Reminder(0, at, tr('{0}: вимикають світло', [place.name]),
+                tr('Зараз за графіком · {0} · {1}', [queue, until]))
             : Reminder(
                 0,
                 at,
-                '${place.name}: через ${_leadText(lead)} вимкнуть світло',
-                'О ${kyivTime(iv.start)} · $queue · $until'));
+                tr('{0}: через {1} вимкнуть світло', [place.name, _leadText(lead)]),
+                tr('О {0} · {1} · {2}', [kyivTime(iv.start), queue, until])));
       }
       if (whenBack && iv.end > now && iv.end < now + 2 * 86400) {
-        out.add(Reminder(0, iv.end, '${place.name}: світло мають увімкнути',
-            '$queue · за графіком о ${kyivTime(iv.end)}'));
+        out.add(Reminder(0, iv.end, tr('{0}: світло мають увімкнути', [place.name]),
+            tr('{0} · за графіком о {1}', [queue, kyivTime(iv.end)])));
       }
     }
   }
@@ -59,7 +60,7 @@ List<Reminder> planReminders(
   ];
 }
 
-String _leadText(int minutes) => minutes == 60 ? '1 годину' : '$minutes хв';
+String _leadText(int minutes) => minutes == 60 ? tr('1 годину') : tr('{0} хв', [minutes]);
 
 /// Планує локальні нагадування на телефоні (без сервера).
 class Reminders {
@@ -103,11 +104,11 @@ class Reminders {
     return ok ?? false;
   }
 
-  static const _details = NotificationDetails(
+  static final _details = NotificationDetails(
     android: AndroidNotificationDetails(
       'outages',
-      'Відключення світла',
-      channelDescription: 'Нагадування перед відключенням за графіком',
+      tr('Відключення світла'),
+      channelDescription: tr('Нагадування перед відключенням за графіком'),
       importance: Importance.high,
       priority: Priority.high,
     ),

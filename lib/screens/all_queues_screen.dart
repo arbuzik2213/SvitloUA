@@ -5,6 +5,7 @@ import '../models.dart';
 import '../theme.dart';
 import '../widgets/day_strip.dart';
 import '../widgets/pressable.dart';
+import '../i18n.dart';
 
 /// Усі черги регіону на обраний день.
 class AllQueuesScreen extends StatefulWidget {
@@ -56,7 +57,7 @@ class _AllQueuesScreenState extends State<AllQueuesScreen> {
                       child: Row(mainAxisSize: MainAxisSize.min, children: [
                         Icon(CupertinoIcons.back, color: p.ink, size: 22),
                         const SizedBox(width: 2),
-                        Text('Назад', style: body(16, color: p.ink)),
+                        Text(tr('Назад'), style: body(16, color: p.ink)),
                       ]),
                     ),
                   ),
@@ -72,7 +73,7 @@ class _AllQueuesScreenState extends State<AllQueuesScreen> {
                 children: [
                   Text(widget.regionName.toUpperCase(), style: label(p.muted)),
                   const SizedBox(height: 6),
-                  Text('Усі черги', style: display(30, color: p.ink)),
+                  Text(tr('Усі черги'), style: display(30, color: p.ink)),
                   const SizedBox(height: 20),
                   if (days.length > 1)
                     SizedBox(
@@ -87,9 +88,9 @@ class _AllQueuesScreenState extends State<AllQueuesScreen> {
                               padding: const EdgeInsets.symmetric(vertical: 8),
                               child: Text(
                                 d == widget.schedule.today
-                                    ? 'Сьогодні'
+                                    ? tr('Сьогодні')
                                     : d > widget.schedule.today
-                                        ? 'Завтра'
+                                        ? tr('Завтра')
                                         : kyivShortDate(d),
                                 style: body(14,
                                     weight: FontWeight.w500, color: p.ink),
@@ -142,8 +143,8 @@ class _AllQueuesScreenState extends State<AllQueuesScreen> {
                           const Spacer(),
                           Text(
                             queues[key]!.offSeconds == 0
-                                ? 'без відключень'
-                                : 'без світла ${formatDuration(queues[key]!.offSeconds)}',
+                                ? tr('без відключень')
+                                : tr('без світла {0}', [formatDuration(queues[key]!.offSeconds)]),
                             style: numbers(13,
                                 weight: FontWeight.w400, color: p.muted),
                           ),
