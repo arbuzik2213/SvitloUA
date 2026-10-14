@@ -313,13 +313,14 @@ RegionSchedule scheduleFromSpans(
   required String source,
   String updated = '',
   Map<String, String>? names,
+  int? today,
 }) {
   final days = <int, Map<String, DaySchedule>>{};
   final allQueues = <String>{};
-  final today = kyivToday();
+  final now = today ?? kyivToday();
   byDay.forEach((day, queues) {
     // Старі графіки (сайт ще показує липневий) не показуємо.
-    if (day < today) return;
+    if (day < now) return;
     days[day] = {
       for (final e in queues.entries)
         e.key: DaySchedule(day, slotsFromSpans(e.value)),
@@ -333,7 +334,7 @@ RegionSchedule scheduleFromSpans(
     },
     days: days,
     updated: updated,
-    today: kyivToday(),
+    today: now,
     source: source,
   );
 }

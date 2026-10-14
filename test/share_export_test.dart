@@ -11,7 +11,7 @@ void main() {
   final s = scheduleFromSpans({
     day: {'GPV3.1': [const Span(480, 600), const Span(1080, 1200)]},
     day + 86400: {'GPV3.1': <Span>[]},
-  }, source: 't');
+  }, source: 't', today: day);
   const place = Place(
     id: 'a',
     name: 'Дім',
