@@ -1,5 +1,6 @@
 import 'package:flutter/foundation.dart';
 
+import 'emergency.dart';
 import 'models.dart';
 import 'places.dart';
 import 'reminders.dart';
@@ -18,16 +19,30 @@ Future<void> afterSchedulesLoaded(
   for (final (place, s) in items) {
     await StatsStore.instance.record(place, s);
   }
+  // Закриті користувачем («світло вже є») — не сповіщаємо й не показуємо.
+  final d = EmergencyDismissals.instance;
+  for (final (place, _) in items) {
+    if (emergencies.containsKey(place.id) && emergencies[place.id] == null) {
+      await d.clear(place.id);
+    }
+  }
+  final visible = {
+    for (final e in emergencies.entries) e.key: d.visible(e.key, e.value),
+  };
   await Reminders.instance.reschedule(items);
-  await Reminders.instance.alertEmergencies(
-      [for (final (place, _) in items) (place, emergencies[place.id])]);
-  await WidgetData.update(items, emergencies: emergencies);
+  await Reminders.instance.alertEmergencies([
+    for (final (place, _) in items)
+      if (emergencies.containsKey(place.id))
+        (place, emergencies[place.id], visible[place.id] == null),
+  ]);
+  await WidgetData.update(items, emergencies: visible);
 }
 
 /// Фонове оновлення: завантажує графіки всіх місць без інтерфейсу.
 Future<void> refreshAllInBackground() async {
   await Settings.instance.load();
   await PlaceStore.instance.load();
+  await EmergencyDismissals.instance.load();
   final service = ScheduleService();
   final items = <(Place, RegionSchedule)>[];
   final emergencies = <String, String?>{};

@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 
 import '../address.dart';
 import '../models.dart';
+import '../emergency.dart';
 import '../places.dart';
 import '../stats.dart';
 import '../share_export.dart';
@@ -448,9 +449,20 @@ class _PlaceScreenState extends State<PlaceScreen> with WidgetsBindingObserver {
       ));
     }
 
-    if (result.emergency != null) {
+    final emergency = _place == null
+        ? result.emergency
+        : EmergencyDismissals.instance.visible(_place!.id, result.emergency);
+    if (emergency != null) {
       widgets.add(const SizedBox(height: 16));
-      widgets.add(EmergencyCard(text: result.emergency!));
+      widgets.add(EmergencyCard(
+        text: emergency,
+        onDismiss: _place == null
+            ? null
+            : () async {
+                await EmergencyDismissals.instance.dismiss(_place!.id, emergency);
+                if (mounted) setState(() {});
+              },
+      ));
     }
 
     if (result.notice != null && result.notice != result.emergency) {
@@ -462,7 +474,7 @@ class _PlaceScreenState extends State<PlaceScreen> with WidgetsBindingObserver {
       widgets.addAll(_noScheduleSource(p, oblast, result));
     } else if (schedule.days.isEmpty && result.news.isNotEmpty) {
       widgets.addAll(_unpublished(p, oblast));
-    } else if (schedule.days.isEmpty && result.emergency != null) {
+    } else if (schedule.days.isEmpty && emergency != null) {
       // Графік скасовано — не пишемо «відключень не заплановано».
     } else if (schedule.days.isEmpty) {
       widgets.addAll(_noOutages(p, schedule));
@@ -546,20 +558,19 @@ class _PlaceScreenState extends State<PlaceScreen> with WidgetsBindingObserver {
   }
 
   List<Widget> _noOutages(Palette p, RegionSchedule schedule) {
-    final day = schedule.today == 0 ? _now - _now % 86400 : schedule.today;
     return [
       const SizedBox(height: 28),
       Center(
         child: DayDial(
-          day: DaySchedule(day, List.filled(48, Power.on)),
+          intervals: [PowerInterval(_now - 86400, _now + 2 * 86400, Power.on)],
           now: _now,
-          child: _dialCenter(p, tr('Світло є'), tr('відключень не\nзаплановано'), null),
+          child: _dialCenter(p, tr('Графіків немає'), tr('найімовірніше,\nвідключень не буде'), null),
         ),
       ),
       const SizedBox(height: 28),
       Text(
-        tr('Зараз графік відключень для вашої адреси не діє. Якщо він зʼявиться — потягніть екран вниз, щоб оновити.'),
-        style: body(15, color: p.muted),
+        tr('Обленерго зараз не публікує графік для вашої адреси — отже, планових відключень, найімовірніше, не буде. Щойно графік зʼявиться, застосунок покаже його й нагадає.'),
+        style: body(15, color: p.muted, height: 1.45),
       ),
     ];
   }
@@ -584,12 +595,6 @@ class _PlaceScreenState extends State<PlaceScreen> with WidgetsBindingObserver {
     final status = QueueStatus.compute(intervals, _now);
     final current = status.current;
 
-    // Циферблат показує день, у якому ми зараз; якщо такого немає — перший.
-    final dialDayKey = schedule.sortedDays.lastWhere(
-      (d) => d <= _now,
-      orElse: () => schedule.sortedDays.first,
-    );
-    final dialDay = schedule.days[dialDayKey]![queue];
 
     String title;
     String subtitle;
@@ -618,14 +623,15 @@ class _PlaceScreenState extends State<PlaceScreen> with WidgetsBindingObserver {
 
     final widgets = <Widget>[
       const SizedBox(height: 28),
-      if (dialDay != null)
-        Center(
-          child: DayDial(
-            day: dialDay,
-            now: _now,
-            child: _dialCenter(p, title, subtitle, left),
-          ),
+      Center(
+        child: DayDial(
+          intervals: intervals,
+          now: _now,
+          child: _dialCenter(p, title, subtitle, left),
         ),
+      ),
+      const SizedBox(height: 14),
+      DialLegend(maybe: intervals.any((i) => i.power == Power.maybe)),
       const SizedBox(height: 28),
     ];
 
@@ -786,8 +792,9 @@ class _PlaceScreenState extends State<PlaceScreen> with WidgetsBindingObserver {
 
 /// Екстрені відключення: червона картка над графіком.
 class EmergencyCard extends StatelessWidget {
-  const EmergencyCard({super.key, required this.text});
+  const EmergencyCard({super.key, required this.text, this.onDismiss});
   final String text;
+  final VoidCallback? onDismiss;
 
   static const red = Color(0xFFD9442E);
 
@@ -814,9 +821,28 @@ class EmergencyCard extends StatelessWidget {
           Text(text, style: body(15.5, color: Colors.white, height: 1.4)),
           const SizedBox(height: 10),
           Text(
-            tr('Поки діють екстрені відключення, графік може не збігатися з дійсністю.'),
-            style: body(13, color: Colors.white.withValues(alpha: 0.8), height: 1.35),
+            tr('Світло можуть вимикати поза графіком. Якщо у вас світло є — закрийте це повідомлення.'),
+            style: body(13, color: Colors.white.withValues(alpha: 0.85), height: 1.35),
           ),
+          if (onDismiss != null) ...[
+            const SizedBox(height: 14),
+            Pressable(
+              onTap: onDismiss!,
+              child: Container(
+                padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 9),
+                decoration: BoxDecoration(
+                  color: Colors.white,
+                  borderRadius: BorderRadius.circular(20),
+                ),
+                child: Row(mainAxisSize: MainAxisSize.min, children: [
+                  const Icon(CupertinoIcons.lightbulb_fill, size: 15, color: red),
+                  const SizedBox(width: 6),
+                  Text(tr('Світло є — закрити'),
+                      style: body(14, weight: FontWeight.w600, color: red)),
+                ]),
+              ),
+            ),
+          ],
         ],
       ),
     );

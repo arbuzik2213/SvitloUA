@@ -205,20 +205,44 @@ class Reminders {
 
   /// Сповіщення про екстрені відключення: одне на кожну нову подію для
   /// місця (той самий текст повторно не надсилаємо).
-  Future<void> alertEmergencies(List<(Place, String?)> items) async {
+  /// [hidden] — користувач закрив повідомлення («світло є»): нового
+  /// сповіщення не надсилаємо.
+  Future<void> alertEmergencies(List<(Place, String?, bool)> items) async {
     if (!supported) return;
     try {
       final prefs = await SharedPreferences.getInstance();
-      for (final (place, text) in items) {
+      for (final (place, text, hidden) in items) {
         final key = 'emergency_seen_${place.id}';
         if (text == null) {
+          // Було екстрене, тепер немає — повідомляємо, що скінчилось.
+          final was = prefs.getString(key);
           await prefs.remove(key);
+          if (was != null && Settings.instance.emergencyAlerts) {
+            await _init();
+            await _plugin.show(
+              id: 500 + (place.id.hashCode & 0xFF),
+              title: tr('✅ {0}: екстрені відключення скінчились', [place.name]),
+              body: tr('Знову діє звичайний графік.'),
+              notificationDetails: NotificationDetails(
+                android: AndroidNotificationDetails(
+                  'emergency',
+                  tr('Екстрені відключення'),
+                  channelDescription: tr('Коли графіки скасовують через аварію чи дефіцит'),
+                  importance: Importance.high,
+                  priority: Priority.high,
+                  icon: 'ic_stat_bulb',
+                  color: Settings.instance.accent.day,
+                ),
+                iOS: DarwinNotificationDetails(presentAlert: true, presentSound: true, threadIdentifier: place.id),
+              ),
+            );
+          }
           continue;
         }
         final sig = text.hashCode.toString();
         if (prefs.getString(key) == sig) continue;
         await prefs.setString(key, sig);
-        if (!Settings.instance.emergencyAlerts) continue;
+        if (hidden || !Settings.instance.emergencyAlerts) continue;
         await _init();
         final q = place.address?.queue;
         await _plugin.show(

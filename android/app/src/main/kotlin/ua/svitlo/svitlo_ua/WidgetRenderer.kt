@@ -48,13 +48,13 @@ class WidgetRenderer(
   private val iv: List<Iv> = parseIv(d?.optJSONArray("iv"))
 
   /** Усі збережені місця (якщо їх кілька — віджет показує список). */
-  private class PlaceRow(val name: String, val queue: String, val iv: List<Iv>, val empty: Boolean, val em: Boolean)
+  private class PlaceRow(val name: String, val queue: String, val street: String, val iv: List<Iv>, val empty: Boolean, val em: Boolean)
 
   private val places: List<PlaceRow> = buildList {
     val a = d?.optJSONArray("places") ?: return@buildList
     for (i in 0 until a.length()) {
       val o = a.getJSONObject(i)
-      add(PlaceRow(o.optString("name"), o.optString("queue"), parseIv(o.optJSONArray("iv")), o.optBoolean("empty"), o.optBoolean("em")))
+      add(PlaceRow(o.optString("name"), o.optString("queue"), o.optString("street"), parseIv(o.optJSONArray("iv")), o.optBoolean("empty"), o.optBoolean("em")))
     }
   }
 
@@ -156,18 +156,18 @@ class WidgetRenderer(
   private val red = Color.parseColor("#D9442E")
 
   private val statusText: String = when {
-    emergency -> s("em")
     d == null -> "Є Світло"
-    cur == null -> if (d.optBoolean("empty")) s("on") else "—"
+    emergency && cur == null -> s("emOff")
+    cur == null -> if (d.optBoolean("empty")) s("noSched") else "—"
     cur.power == 0 -> s("on")
     cur.power == 1 -> s("off")
     else -> s("maybe")
   }
 
   private val subText: String = when {
-    emergency -> s("emSub")
+    emergency && cur == null -> s("emSub")
     d == null -> "Відкрийте застосунок і додайте адресу"
-    cur == null -> if (d.optBoolean("empty")) s("none") else s("unknown")
+    cur == null -> if (d.optBoolean("empty")) s("noSchedSub") else s("unknown")
     curEnd == null -> ""
     cur.power == 0 -> s("next", time(curEnd))
     cur.power == 1 -> s("back", time(curEnd))
@@ -178,10 +178,11 @@ class WidgetRenderer(
 
   private val header: String = run {
     if (d == null) return@run ""
-    val q = d.optString("queue")
     val name = d.optString("name")
-    (if (q.isEmpty()) name else "${s("queue", q)} · $name").uppercase()
+    val street = d.optString("street")
+    if (street.isEmpty()) name else "$name · $street"
   }
+  private val queueLabel: String = d?.optString("queue")?.takeIf { it.isNotEmpty() }?.let { s("queue", it) } ?: ""
 
   // ---------- Малювання ----------
 
@@ -228,8 +229,18 @@ class WidgetRenderer(
       else -> { p.color = barOn; cv.drawCircle(a.left + dot / 2, cy, dot / 2, p) }
     }
     val x = a.left + dot + dp(8f)
-    val txt = TextUtils.ellipsize(header, paint, a.right - x, TextUtils.TruncateAt.END).toString()
-    cv.drawText(txt, x, cy - (paint.ascent() + paint.descent()) / 2, paint)
+    val base = cy - (paint.ascent() + paint.descent()) / 2
+    // Черга праворуч, назва й вулиця — скільки влізе.
+    var right = a.right
+    if (queueLabel.isNotEmpty() && wDp >= 170) {
+      val qp = label(10.5f, ink)
+      val qw = qp.measureText(queueLabel.uppercase())
+      cv.drawText(queueLabel.uppercase(), a.right - qw, base, qp)
+      right = a.right - qw - dp(10f)
+    }
+    val headerPaint = body(12f, muted, 500)
+    val txt = TextUtils.ellipsize(header, headerPaint, right - x, TextUtils.TruncateAt.END).toString()
+    cv.drawText(txt, x, base, headerPaint)
     return cy + dp(10f)
   }
 
@@ -242,8 +253,17 @@ class WidgetRenderer(
     return base
   }
 
+  /** Маленький червоний напис унизу замість смужки. Повертає true, якщо намальовано. */
+  private fun drawEmergencyFooter(cv: Canvas, a: RectF): Boolean {
+    if (!emergency) return false
+    val p = body(12f, if (colorful) ink else red, 600)
+    val txt = TextUtils.ellipsize(s("em"), p, a.width(), TextUtils.TruncateAt.END).toString()
+    cv.drawText(txt, a.left, a.bottom - p.descent(), p)
+    return true
+  }
+
   private fun statusColor() = when {
-    emergency && !colorful -> red
+    emergency && cur == null && !colorful -> red
     cur?.power == 1 || colorful -> ink
     else -> barOn
   }
@@ -263,6 +283,7 @@ class WidgetRenderer(
     } else if (subText.isNotEmpty()) {
       wrap(cv, subText, body(12.5f, muted), a.left, y + dp(6f), a.width(), 3)
     }
+    if (drawEmergencyFooter(cv, a)) return
     // 12 годин наперед від поточної години.
     val from = now - now % 3600
     drawStrip(cv, RectF(a.left, a.bottom - dp(12f), a.right, a.bottom), from, 12 * 3600, 24, marker = true)
@@ -273,6 +294,7 @@ class WidgetRenderer(
     val st = display(min(24f, hDp / 5.2f), statusColor())
     y = fitText(cv, statusText, st, a.left, y, a.width(), 13f) + st.descent()
     if (subText.isNotEmpty()) fitText(cv, subText, body(14f, muted), a.left, y + dp(4f), a.width(), 10f)
+    if (drawEmergencyFooter(cv, a)) return
     // 24 години від поточної, з мітками годин.
     val labels = body(10f, muted, 500)
     val labelsH = labels.descent() - labels.ascent()
@@ -288,6 +310,7 @@ class WidgetRenderer(
     y = fitText(cv, statusText, st, a.left, y, a.width(), 14f) + st.descent()
     if (subText.isNotEmpty()) y = fitText(cv, subText, body(14.5f, muted), a.left, y + dp(4f), a.width(), 10f) + dp(4f)
     y += dp(16f)
+    if (drawEmergencyFooter(cv, a)) return
 
     val today = LocalDate.now(zone).atStartOfDay(zone).toEpochSecond()
     val tomorrow = LocalDate.now(zone).plusDays(1).atStartOfDay(zone).toEpochSecond()
@@ -353,14 +376,14 @@ class WidgetRenderer(
       if (c0 != null) for (x in pl.iv) if (x.power == c0.power && x.start == end) end = x.end
       val known = end != null && !(end >= (pl.iv.lastOrNull()?.end ?: 0) && end - now > 86400)
       val status = when {
-        pl.em -> s("em")
-        c0 == null -> if (pl.empty) s("on") else "—"
+        pl.em && c0 == null -> s("emOff")
+        c0 == null -> if (pl.empty) s("noSched") else "—"
         c0.power == 0 -> s("on")
         c0.power == 1 -> s("off")
         else -> s("maybe")
       }
       val sub = when {
-        pl.em || c0 == null || !known -> ""
+        c0 == null || !known -> ""
         c0.power == 0 -> s("next", time(end!!))
         c0.power == 1 -> s("back", time(end!!))
         else -> s("until", time(end!!))
@@ -381,7 +404,7 @@ class WidgetRenderer(
       }
       // Праворуч — стан і час; ліворуч — назва й черга.
       val stP = display(12.5f, when {
-        pl.em && !colorful -> red
+        pl.em && c0 == null && !colorful -> red
         c0?.power == 1 || colorful -> ink
         else -> barOn
       })
@@ -391,11 +414,15 @@ class WidgetRenderer(
       cv.drawText(rightTxt, a.right - stP.measureText(rightTxt), top - nameP.ascent(), stP)
       val nameX = a.left + dot + dp(8f)
       val nameW = a.right - rightW - dp(10f) - nameX
-      val title = if (pl.queue.isEmpty()) pl.name else "${pl.name}  ${pl.queue}"
+      val title = listOf(pl.name, pl.street, pl.queue).filter { it.isNotEmpty() }.joinToString(" · ")
       cv.drawText(TextUtils.ellipsize(title, nameP, nameW, TextUtils.TruncateAt.END).toString(), nameX, top - nameP.ascent(), nameP)
       // Смужка на 12 год.
       val barH = min(dp(12f), rowH - (nameP.descent() - nameP.ascent()) - dp(8f))
-      if (barH > dp(4f)) {
+      if (pl.em) {
+        val ep = body(11.5f, if (colorful) ink else red, 600)
+        cv.drawText(TextUtils.ellipsize(s("em"), ep, a.width(), TextUtils.TruncateAt.END).toString(),
+            a.left, top + rowH - ep.descent(), ep)
+      } else if (barH > dp(4f)) {
         val bt = top + rowH - barH
         drawStripFor(cv, RectF(a.left, bt, a.right, bt + barH), pl.iv, from, 12 * 3600, 24, true)
       }

@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../models.dart';
+import '../emergency.dart';
 import '../places.dart';
 import '../reminders.dart';
 import '../refresh.dart';
@@ -316,6 +317,9 @@ class _PlaceCardState extends State<_PlaceCard> {
 
   Oblast? get _oblast => widget.place.oblast;
 
+  String? get _emergency =>
+      EmergencyDismissals.instance.visible(widget.place.id, _result?.emergency);
+
   @override
   void initState() {
     super.initState();
@@ -387,7 +391,17 @@ class _PlaceCardState extends State<_PlaceCard> {
               padding: const EdgeInsets.only(left: 22),
               child: Text(subtitle, style: body(14.5, color: p.ink)),
             ),
-            if (day != null) ...[
+            if (_emergency != null) ...[
+              const SizedBox(height: 12),
+              Row(children: [
+                const Icon(CupertinoIcons.exclamationmark_triangle_fill, size: 14, color: Color(0xFFD9442E)),
+                const SizedBox(width: 6),
+                Expanded(
+                  child: Text(tr('екстрені відключення в регіоні'),
+                      style: body(13, weight: FontWeight.w600, color: const Color(0xFFD9442E))),
+                ),
+              ]),
+            ] else if (day != null) ...[
               const SizedBox(height: 14),
               DayStrip(day: day, now: widget.now, height: 10, showHours: false),
             ],
@@ -415,13 +429,9 @@ class _PlaceCardState extends State<_PlaceCard> {
     if (r == null) return (tr('Завантаження…'), ' ', p.line, null);
 
     final s = r.schedule;
-    if (r.emergency != null) {
-      return (
-        tr('Екстрені відключення'),
-        tr('графіки зараз можуть не діяти'),
-        const Color(0xFFD9442E),
-        s.days[s.today]?[a.queue],
-      );
+    final em = EmergencyDismissals.instance.visible(widget.place.id, r.emergency);
+    if (em != null && s.days.isEmpty) {
+      return (tr('Графік не діє'), tr('екстрені відключення в регіоні'), const Color(0xFFD9442E), null);
     }
     if (!o.schedule) {
       return r.notice == null
@@ -439,7 +449,7 @@ class _PlaceCardState extends State<_PlaceCard> {
       );
     }
     if (s.days.isEmpty || !s.queueNames.containsKey(a.queue)) {
-      return (tr('Світло є'), tr('відключень не заплановано'), p.light, today);
+      return (tr('Графіків немає'), tr('найімовірніше, відключень не буде'), p.light, today);
     }
     final st = QueueStatus.compute(s.intervalsFor(a.queue), widget.now);
     final cur = st.current;

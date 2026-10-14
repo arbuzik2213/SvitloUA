@@ -3,20 +3,23 @@ import 'dart:math' as math;
 import 'package:flutter/material.dart';
 
 import '../models.dart';
+import '../sources/common.dart';
+import '../i18n.dart';
 import '../theme.dart';
 
 /// Циферблат на 24 години: 48 сегментів по 30 хв, північ угорі.
-/// Минулі півгодини приглушені, поточний момент — крапка на кільці.
+/// Кільце показує наступні 24 години від «зараз»: після крапки — сьогодні,
+/// до неї — уже завтра. Тож воно завжди збігається з написом у центрі.
 class DayDial extends StatelessWidget {
   const DayDial({
     super.key,
-    required this.day,
+    required this.intervals,
     required this.now,
     required this.child,
     this.size = 280,
   });
 
-  final DaySchedule day;
+  final List<PowerInterval> intervals;
   final int now;
   final Widget child;
   final double size;
@@ -26,7 +29,7 @@ class DayDial extends StatelessWidget {
     return SizedBox.square(
       dimension: size,
       child: CustomPaint(
-        painter: _DialPainter(day: day, now: now, palette: context.palette),
+        painter: _DialPainter(intervals: intervals, now: now, palette: context.palette),
         child: Center(
           child: Padding(
             padding: EdgeInsets.all(size * 0.2),
@@ -39,9 +42,9 @@ class DayDial extends StatelessWidget {
 }
 
 class _DialPainter extends CustomPainter {
-  _DialPainter({required this.day, required this.now, required this.palette});
+  _DialPainter({required this.intervals, required this.now, required this.palette});
 
-  final DaySchedule day;
+  final List<PowerInterval> intervals;
   final int now;
   final Palette palette;
 
@@ -54,7 +57,8 @@ class _DialPainter extends CustomPainter {
     final rect = Rect.fromCircle(center: center, radius: radius);
     final slot = 2 * math.pi / 48;
     const gap = 0.012;
-    final nowSlot = (now - day.dayStart) / 1800;
+    final dayStart = kyivToday(now);
+    final nowSlot = (now - dayStart) / 1800;
 
     final paint = Paint()
       ..style = PaintingStyle.stroke
@@ -62,9 +66,12 @@ class _DialPainter extends CustomPainter {
       ..strokeCap = StrokeCap.butt;
 
     for (var i = 0; i < 48; i++) {
-      final past = i + 1 <= nowSlot;
-      final color = palette.of(day.slots[i]);
-      paint.color = past ? color.withValues(alpha: 0.28) : color;
+      // Найближчий у майбутньому момент цієї позиції на циферблаті.
+      var t = dayStart + i * 1800;
+      if (i + 1 <= nowSlot) t += 86400;
+      final mid = t + 900;
+      final iv = intervals.where((x) => x.start <= mid && mid < x.end).firstOrNull;
+      paint.color = iv == null ? palette.line : palette.of(iv.power);
       canvas.drawArc(
         rect,
         -math.pi / 2 + i * slot + gap / 2,
@@ -112,5 +119,31 @@ class _DialPainter extends CustomPainter {
 
   @override
   bool shouldRepaint(_DialPainter old) =>
-      old.now != now || old.day != day || old.palette != palette;
+      old.now != now || old.intervals != intervals || old.palette != palette;
+}
+
+/// Підпис під циферблатом: що означають кольори.
+class DialLegend extends StatelessWidget {
+  const DialLegend({super.key, this.maybe = false});
+  final bool maybe;
+
+  @override
+  Widget build(BuildContext context) {
+    final p = context.palette;
+    Widget item(Color c, String t) => Row(mainAxisSize: MainAxisSize.min, children: [
+          Container(width: 10, height: 10, decoration: BoxDecoration(color: c, borderRadius: BorderRadius.circular(3))),
+          const SizedBox(width: 6),
+          Text(t, style: body(13, color: p.muted)),
+        ]);
+    return Column(children: [
+      Wrap(alignment: WrapAlignment.center, spacing: 16, runSpacing: 6, children: [
+        item(p.light, tr('світло є')),
+        item(p.dark, tr('світла немає')),
+        if (maybe) item(p.maybe, tr('можливо')),
+      ]),
+      const SizedBox(height: 6),
+      Text(tr('Коло — найближчі 24 години, крапка — зараз'),
+          textAlign: TextAlign.center, style: body(12.5, color: p.muted)),
+    ]);
+  }
 }

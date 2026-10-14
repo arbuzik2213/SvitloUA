@@ -37,6 +37,7 @@ class WidgetData {
     return {
       'name': place.name,
       'queue': q == null ? '' : queueShort(q),
+      'street': place.address?.line ?? '',
       'iv': known
           ? [
               for (final i in s.intervalsFor(q))
@@ -80,6 +81,7 @@ class WidgetData {
       'day': today,
       'slots': todaySlots == null ? '' : todaySlots.map((p) => p.index).join(),
       'iv': iv,
+      'street': place.address?.line ?? '',
       'places': [
         for (final (p, sc) in items.take(6)) _place(p, sc, n, emergency: emergencies[p.id] != null),
       ],
@@ -106,8 +108,11 @@ class WidgetData {
         'clear': tr('без відключень'),
         'updated': tr('Оновлено {0}'),
         'now': tr('зараз'),
-        'em': tr('Екстрені відключення'),
-        'emSub': tr('графіки зараз можуть не діяти'),
+        'em': tr('⚠ Екстрене відключення'),
+        'emOff': tr('Графік не діє'),
+        'emSub': tr('екстрені відключення в регіоні'),
+        'noSched': tr('Графіків немає'),
+        'noSchedSub': tr('найімовірніше, відключень не буде'),
       },
     };
   }

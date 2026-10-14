@@ -37,7 +37,12 @@ class LoadResult {
 final _emergencyWords = RegExp(r'екстрен|аварійн\p{L}* відключ|\(ГАВ\)|графік\p{L}*( \S+){0,3} не ді', caseSensitive: false, unicode: true);
 
 /// Чи йдеться в тексті про екстрені / аварійні відключення.
-bool mentionsEmergency(String text) => _emergencyWords.hasMatch(text);
+bool mentionsEmergency(String text) =>
+    _emergencyWords.hasMatch(text) && !_endedWords.hasMatch(text);
+
+/// «Екстрені відключення скасовано / припинено / завершено».
+final _endedWords = RegExp(r'скасован|припинен|завершен|відмінен|більше не (діють|застосов)',
+    caseSensitive: false, unicode: true);
 
 /// Завантажує графік для адреси: основне джерело → дзеркало → кеш.
 class ScheduleService {
@@ -54,7 +59,7 @@ class ScheduleService {
       if (r.notice != null && mentionsEmergency(r.notice!)) r.notice!,
       for (final n in r.news)
         if (n.date != null &&
-            DateTime.now().millisecondsSinceEpoch ~/ 1000 - n.date! < 12 * 3600 &&
+            DateTime.now().millisecondsSinceEpoch ~/ 1000 - n.date! < 4 * 3600 &&
             mentionsEmergency(n.title))
           n.title,
     ];
