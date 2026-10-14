@@ -157,7 +157,7 @@ class WidgetRenderer(
 
   private val statusText: String = when {
     emergency -> s("em")
-    d == null -> "Світло"
+    d == null -> "Є Світло"
     cur == null -> if (d.optBoolean("empty")) s("on") else "—"
     cur.power == 0 -> s("on")
     cur.power == 1 -> s("off")

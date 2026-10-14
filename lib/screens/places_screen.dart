@@ -224,7 +224,7 @@ class _PlacesScreenState extends State<PlacesScreen>
               children: [
                 Text(kyivDate(_now).toUpperCase(), style: label(p.muted)),
                 const SizedBox(height: 6),
-                Text(tr('Світло'), style: display(34, color: p.ink)),
+                Text(tr('Є Світло'), style: display(34, color: p.ink)),
               ],
             ),
           ),

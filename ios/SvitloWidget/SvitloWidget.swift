@@ -7,7 +7,7 @@ import WidgetKit
 private let appGroup = "group.ua.svitlo.svitloUa"
 
 struct Payload {
-  var name = "Світло"
+  var name = "Є Світло"
   var queue = ""
   var accent = Color(red: 0.95, green: 0.72, blue: 0.02)
   var empty = false
@@ -115,7 +115,7 @@ struct SvitloWidgetView: View {
       if let p = entry.payload {
         content(p)
       } else {
-        Text("СВІТЛО").font(.system(size: 11, weight: .semibold)).foregroundColor(muted)
+        Text("Є СВІТЛО").font(.system(size: 11, weight: .semibold)).foregroundColor(muted)
         Text("—").font(.system(size: 24, weight: .semibold)).foregroundColor(ink)
         Text("Відкрийте застосунок і додайте адресу").font(.system(size: 13)).foregroundColor(muted)
         Spacer(minLength: 0)
@@ -219,7 +219,7 @@ struct SvitloWidget: Widget {
     StaticConfiguration(kind: "SvitloWidget", provider: Provider()) { entry in
       SvitloWidgetView(entry: entry).modifier(BackgroundModifier())
     }
-    .configurationDisplayName("Світло")
+    .configurationDisplayName("Є Світло")
     .description("Чи є світло зараз і графік на добу")
     .supportedFamilies([.systemSmall, .systemMedium])
   }

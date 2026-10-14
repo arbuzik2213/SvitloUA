@@ -258,7 +258,7 @@ class SettingsScreen extends StatelessWidget {
                   Padding(
                     padding: const EdgeInsets.fromLTRB(16, 8, 16, 14),
                     child: Text(
-                      tr('Віджет бере тему й колір застосунку. Додайте його на головний екран: утримуйте палець на порожньому місці → Віджети → Світло. Є три розміри.'),
+                      tr('Віджет бере тему й колір застосунку. Додайте його на головний екран: утримуйте палець на порожньому місці → Віджети → Є Світло. Є три розміри.'),
                       style: body(12.5, color: p.muted, height: 1.4),
                     ),
                   ),
@@ -304,7 +304,7 @@ class SettingsScreen extends StatelessWidget {
                           builder: (c) => CupertinoAlertDialog(
                             title: Text(tr('Сповіщення вимкнені')),
                             content: Text(
-                                tr('Дозвольте сповіщення для «Світло» в налаштуваннях телефону.')),
+                                tr('Дозвольте сповіщення для «Є Світло» в налаштуваннях телефону.')),
                             actions: [
                               CupertinoDialogAction(
                                   child: Text('OK'),

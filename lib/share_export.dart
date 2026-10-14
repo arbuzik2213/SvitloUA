@@ -53,7 +53,7 @@ String scheduleText(Place place, RegionSchedule s, {int? now}) {
         : ivs.map((iv) => _range(iv, day) + (iv.power == Power.maybe ? ' (${tr('можливо')})' : '')).join(', ');
     lines.add('$head: $body');
   }
-  lines.add('— ${tr('Світло')}');
+  lines.add('— ${tr('Є Світло')}');
   return lines.join('\n');
 }
 

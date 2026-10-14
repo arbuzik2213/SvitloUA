@@ -282,7 +282,7 @@ const translations = <String, List<String>>{
   'Як назвати графік?': ['Name this schedule', '¿Cómo llamar al horario?', 'Jak nazwać harmonogram?', 'Wie soll der Plan heißen?'],
   'Нова назва': ['New name', 'Nuevo nombre', 'Nowa nazwa', 'Neuer Name'],
   'Наприклад, Дім': ['For example, Home', 'Por ejemplo, Casa', 'Na przykład Dom', 'Zum Beispiel Zuhause'],
-  'Світло': ['Svitlo', 'Svitlo', 'Svitlo', 'Svitlo'],
+  'Є Світло': ['Є Світло', 'Є Світло', 'Є Світло', 'Є Світло'],
   'Коли вимкнуть\nсвітло': ['When the power\ngoes off', 'Cuándo se\ncorta la luz', 'Kiedy wyłączą\nprąd', 'Wann der Strom\nausfällt'],
   'Додайте графік для дому, роботи чи батьків — застосунок сам бере його з сайту обленерго.': [
     'Add a schedule for home, work or your parents — the app fetches it from the utility’s website.',
@@ -356,11 +356,11 @@ const translations = <String, List<String>>{
     'Benachrichtigungen nach den Plänen all Ihrer Orte',
   ],
   'Сповіщення вимкнені': ['Notifications are off', 'Notificaciones desactivadas', 'Powiadomienia wyłączone', 'Benachrichtigungen aus'],
-  'Дозвольте сповіщення для «Світло» в налаштуваннях телефону.': [
-    'Allow notifications for Svitlo in your phone settings.',
-    'Permite las notificaciones de Svitlo en los ajustes del teléfono.',
-    'Zezwól na powiadomienia dla Svitlo w ustawieniach telefonu.',
-    'Erlauben Sie Benachrichtigungen für Svitlo in den Telefoneinstellungen.',
+  'Дозвольте сповіщення для «Є Світло» в налаштуваннях телефону.': [
+    'Allow notifications for «Є Світло» in your phone settings.',
+    'Permite las notificaciones de «Є Світло» en los ajustes del teléfono.',
+    'Zezwól na powiadomienia dla «Є Світло» w ustawieniach telefonu.',
+    'Erlauben Sie Benachrichtigungen für «Є Світло» in den Telefoneinstellungen.',
   ],
   'Коли нагадати (можна кілька)': ['When to remind (pick several)', 'Cuándo avisar (puedes elegir varios)', 'Kiedy przypomnieć (można kilka)', 'Wann erinnern (mehrere möglich)'],
   'За 1 год': ['1 h before', '1 h antes', '1 godz. przed', '1 Std. vorher'],
@@ -500,11 +500,11 @@ const translations = <String, List<String>>{
   'Як тема': ['Theme', 'Tema', 'Motyw', 'Design'],
   'Прозорий': ['Glass', 'Cristal', 'Szkło', 'Glas'],
   'Кольоровий': ['Color', 'Color', 'Kolor', 'Farbe'],
-  'Віджет бере тему й колір застосунку. Додайте його на головний екран: утримуйте палець на порожньому місці → Віджети → Світло. Є три розміри.': [
-    'The widget uses the app theme and color. Add it to the home screen: long-press an empty spot → Widgets → Svitlo. Three sizes available.',
-    'El widget usa el tema y el color de la app. Añádelo a la pantalla de inicio: mantén pulsado un espacio vacío → Widgets → Svitlo. Hay tres tamaños.',
-    'Widżet używa motywu i koloru aplikacji. Dodaj go na ekran główny: przytrzymaj puste miejsce → Widżety → Svitlo. Są trzy rozmiary.',
-    'Das Widget nutzt Design und Farbe der App. Zum Startbildschirm hinzufügen: leere Stelle gedrückt halten → Widgets → Svitlo. Drei Größen verfügbar.',
+  'Віджет бере тему й колір застосунку. Додайте його на головний екран: утримуйте палець на порожньому місці → Віджети → Є Світло. Є три розміри.': [
+    'The widget uses the app theme and color. Add it to the home screen: long-press an empty spot → Widgets → Є Світло. Three sizes available.',
+    'El widget usa el tema y el color de la app. Añádelo a la pantalla de inicio: mantén pulsado un espacio vacío → Widgets → Є Світло. Hay tres tamaños.',
+    'Widżet używa motywu i koloru aplikacji. Dodaj go na ekran główny: przytrzymaj puste miejsce → Widżety → Є Світло. Są trzy rozmiary.',
+    'Das Widget nutzt Design und Farbe der App. Zum Startbildschirm hinzufügen: leere Stelle gedrückt halten → Widgets → Є Світло. Drei Größen verfügbar.',
   ],
   'за адресою': ['by address', 'por dirección', 'wg adresu', 'nach Adresse'],
   'Громада': ['Community', 'Comunidad', 'Gmina', 'Gemeinde'],

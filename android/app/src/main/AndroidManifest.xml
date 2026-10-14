@@ -3,7 +3,7 @@
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS"/>
     <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED"/>
     <application
-        android:label="Світло"
+        android:label="Є Світло"
         android:name="${applicationName}"
         android:icon="@mipmap/ic_launcher">
         <activity
@@ -41,7 +41,7 @@
             android:targetActivity=".MainActivity"
             android:exported="true"
             android:enabled="true"
-            android:label="Світло"
+            android:label="Є Світло"
             android:icon="@mipmap/ic_launcher"
             android:roundIcon="@mipmap/ic_launcher">
             <intent-filter>
@@ -54,7 +54,7 @@
             android:targetActivity=".MainActivity"
             android:exported="true"
             android:enabled="false"
-            android:label="Світло"
+            android:label="Є Світло"
             android:icon="@mipmap/ic_launcher_orange"
             android:roundIcon="@mipmap/ic_launcher_orange">
             <intent-filter>
@@ -67,7 +67,7 @@
             android:targetActivity=".MainActivity"
             android:exported="true"
             android:enabled="false"
-            android:label="Світло"
+            android:label="Є Світло"
             android:icon="@mipmap/ic_launcher_green"
             android:roundIcon="@mipmap/ic_launcher_green">
             <intent-filter>
@@ -80,7 +80,7 @@
             android:targetActivity=".MainActivity"
             android:exported="true"
             android:enabled="false"
-            android:label="Світло"
+            android:label="Є Світло"
             android:icon="@mipmap/ic_launcher_blue"
             android:roundIcon="@mipmap/ic_launcher_blue">
             <intent-filter>
@@ -93,7 +93,7 @@
             android:targetActivity=".MainActivity"
             android:exported="true"
             android:enabled="false"
-            android:label="Світло"
+            android:label="Є Світло"
             android:icon="@mipmap/ic_launcher_violet"
             android:roundIcon="@mipmap/ic_launcher_violet">
             <intent-filter>
@@ -106,7 +106,7 @@
             android:targetActivity=".MainActivity"
             android:exported="true"
             android:enabled="false"
-            android:label="Світло"
+            android:label="Є Світло"
             android:icon="@mipmap/ic_launcher_pink"
             android:roundIcon="@mipmap/ic_launcher_pink">
             <intent-filter>
@@ -119,7 +119,7 @@
             android:targetActivity=".MainActivity"
             android:exported="true"
             android:enabled="false"
-            android:label="Світло"
+            android:label="Є Світло"
             android:icon="@mipmap/ic_launcher_light"
             android:roundIcon="@mipmap/ic_launcher_light">
             <intent-filter>
@@ -132,7 +132,7 @@
             android:targetActivity=".MainActivity"
             android:exported="true"
             android:enabled="false"
-            android:label="Світло"
+            android:label="Є Світло"
             android:icon="@mipmap/ic_launcher_sun"
             android:roundIcon="@mipmap/ic_launcher_sun">
             <intent-filter>

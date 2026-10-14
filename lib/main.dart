@@ -25,7 +25,7 @@ class SvitloApp extends StatelessWidget {
     return ListenableBuilder(
       listenable: Settings.instance,
       builder: (context, _) => MaterialApp(
-        title: 'Світло',
+        title: 'Є Світло',
         debugShowCheckedModeBanner: false,
         locale: chosenLang == null ? null : Locale(chosenLang!.name),
         supportedLocales: [for (final l in AppLang.values) Locale(l.name)],
