@@ -203,6 +203,16 @@ fetch(${jsonEncode(fileUrl)}, {cache: 'no-store'})
         return base64Decode('$b64');
       });
 
+  /// Термінове повідомлення DTEK (спливаюче вікно на сторінці відключень):
+  /// «Через аварію… графіки не діють». null — нічого немає.
+  Future<String?> attention(String url) => _locked(() async {
+        await _open(url);
+        final t = await _eval(
+            "(document.querySelector('.m-attention__text') || {}).innerText || ''");
+        final text = '${t ?? ''}'.replaceAll(RegExp(r'\s+'), ' ').trim();
+        return text.isEmpty ? null : text;
+      });
+
   /// Сирі DisconSchedule.fact і DisconSchedule.preset (свіже завантаження).
   Future<Map<String, dynamic>> schedule(String url) => _locked(() async {
         await _open(url, reload: true);

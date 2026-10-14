@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../address.dart';
+import '../i18n.dart';
 import '../models.dart';
 import '../regions.dart';
 import 'common.dart';
@@ -23,31 +24,75 @@ class LoadResult {
   /// Останні повідомлення обленерго (для областей без опублікованого графіка).
   final List<NewsItem> news;
 
+  /// Екстрені (аварійні) відключення: графіки зараз можуть не діяти.
+  final String? emergency;
+
   const LoadResult(this.schedule,
-      {this.fromCache = false, this.notice, this.news = const []});
+      {this.fromCache = false, this.notice, this.news = const [], this.emergency});
+
+  LoadResult withEmergency(String? e) => LoadResult(schedule,
+      fromCache: fromCache, notice: notice, news: news, emergency: e);
 }
+
+final _emergencyWords = RegExp(r'екстрен|аварійн\p{L}* відключ|\(ГАВ\)|графік\p{L}*( \S+){0,3} не ді', caseSensitive: false, unicode: true);
+
+/// Чи йдеться в тексті про екстрені / аварійні відключення.
+bool mentionsEmergency(String text) => _emergencyWords.hasMatch(text);
 
 /// Завантажує графік для адреси: основне джерело → дзеркало → кеш.
 class ScheduleService {
   final _yasno = YasnoApi(client: Net.client);
 
+  /// Графік і, окремо, чи діють зараз екстрені відключення.
   Future<LoadResult> load(Oblast oblast, SavedAddress? address) async {
+    final r = await _loadSchedule(oblast, address);
+    // Сторінка DTEK уже відкрита після графіка — повідомлення читаємо миттєво.
+    final dtek = r.fromCache ? null : await _dtekAttention(oblast);
+    final parts = <String>[
+      if (r.emergency != null) r.emergency!,
+      if (dtek != null) dtek,
+      if (r.notice != null && mentionsEmergency(r.notice!)) r.notice!,
+      for (final n in r.news)
+        if (n.date != null &&
+            DateTime.now().millisecondsSinceEpoch ~/ 1000 - n.date! < 12 * 3600 &&
+            mentionsEmergency(n.title))
+          n.title,
+    ];
+    return parts.isEmpty ? r : r.withEmergency(parts.toSet().join('\n\n'));
+  }
+
+  /// Термінове повідомлення на сторінці відключень DTEK.
+  Future<String?> _dtekAttention(Oblast oblast) async {
+    final url = oblast.dtekUrl;
+    if (oblast.kind != RegionKind.dtek || url == null || !DtekBridge.supported) return null;
+    try {
+      final t = await DtekBridge.instance.attention(url).timeout(const Duration(seconds: 20));
+      return t != null && mentionsEmergency(t) ? t : null;
+    } catch (_) {
+      return null;
+    }
+  }
+
+  Future<LoadResult> _loadSchedule(Oblast oblast, SavedAddress? address) async {
     final errors = <String>[];
     final dso =
         address?.path.map((o) => o.extra['dso']).whereType<int>().firstOrNull ??
             oblast.yasnoDsos.firstOrNull;
     final cacheKey = 'sched3_${oblast.id}_${dso ?? ''}_${address?.queue ?? ''}';
 
-    Future<LoadResult> ok(RegionSchedule s, {String? notice}) async {
+    Future<LoadResult> ok(RegionSchedule s, {String? notice, String? emergency}) async {
       await _save(cacheKey, s);
-      return LoadResult(s, notice: notice);
+      return LoadResult(s, notice: notice, emergency: emergency);
     }
 
     switch (oblast.kind) {
       case RegionKind.yasno:
         try {
-          return await ok(
-              parseYasnoSchedule(await _yasno.scheduleRaw(oblast, dso!)));
+          final raw = await _yasno.scheduleRaw(oblast, dso!);
+          return await ok(parseYasnoSchedule(raw),
+              emergency: yasnoEmergency(raw, address?.queue)
+                  ? tr('Екстрені відключення: Yasno повідомляє, що графіки зараз не діють. Світло можуть вимикати без попередження.')
+                  : null);
         } catch (e) {
           errors.add('Yasno: $e');
         }

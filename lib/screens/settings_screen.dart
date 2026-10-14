@@ -278,6 +278,18 @@ class SettingsScreen extends StatelessWidget {
               ]),
               section(tr('Нагадування'), [
                 row(
+                  tr('Повідомляти про екстрені відключення'),
+                  subtitle: tr('Коли графіки скасовують через аварію чи дефіцит'),
+                  trailing: CupertinoSwitch(
+                    value: s.emergencyAlerts,
+                    activeTrackColor: p.light,
+                    onChanged: (v) async {
+                      if (v) await Reminders.instance.requestPermission();
+                      await s.setEmergencyAlerts(v);
+                    },
+                  ),
+                ),
+                row(
                   tr('Нагадувати перед відключенням'),
                   subtitle:
                       tr('Сповіщення на телефоні за графіком усіх ваших місць'),

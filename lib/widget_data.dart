@@ -31,7 +31,7 @@ class WidgetData {
           defaultTargetPlatform == TargetPlatform.iOS);
 
   /// Дані одного місця: назва, черга, інтервали на 48 год.
-  static Map<String, dynamic> _place(Place place, RegionSchedule s, int n) {
+  static Map<String, dynamic> _place(Place place, RegionSchedule s, int n, {bool emergency = false}) {
     final q = place.address?.queue;
     final known = q != null && s.queueNames.containsKey(q);
     return {
@@ -44,6 +44,7 @@ class WidgetData {
             ]
           : <List<int>>[],
       'empty': s.days.isEmpty || !known,
+      'em': emergency,
     };
   }
 
@@ -55,6 +56,7 @@ class WidgetData {
     int? now,
     String accentHex = '#F2B705',
     Map<String, dynamic> look = const {},
+    Map<String, String?> emergencies = const {},
   }) {
     if (items.isEmpty) return null;
     final (place, s) = items.first;
@@ -78,7 +80,10 @@ class WidgetData {
       'day': today,
       'slots': todaySlots == null ? '' : todaySlots.map((p) => p.index).join(),
       'iv': iv,
-      'places': [for (final (p, sc) in items.take(6)) _place(p, sc, n)],
+      'places': [
+        for (final (p, sc) in items.take(6)) _place(p, sc, n, emergency: emergencies[p.id] != null),
+      ],
+      'em': emergencies[place.id] != null,
       // Колір «світло є» з теми застосунку.
       'accent': accentHex,
       // Тема застосунку: режим, стиль фону й обидві палітри.
@@ -101,15 +106,18 @@ class WidgetData {
         'clear': tr('без відключень'),
         'updated': tr('Оновлено {0}'),
         'now': tr('зараз'),
+        'em': tr('Екстрені відключення'),
+        'emSub': tr('графіки зараз можуть не діяти'),
       },
     };
   }
 
-  static Future<void> update(List<(Place, RegionSchedule)> items) async {
+  static Future<void> update(List<(Place, RegionSchedule)> items,
+      {Map<String, String?> emergencies = const {}}) async {
     if (!supported) return;
     try {
       final st = Settings.instance;
-      final data = build(items, accentHex: _hex(st.accent.day), look: look(st));
+      final data = build(items, accentHex: _hex(st.accent.day), look: look(st), emergencies: emergencies);
       await HomeWidget.setAppGroupId(appGroup);
       await HomeWidget.saveWidgetData<String>('svitlo', data == null ? null : jsonEncode(data));
       if (defaultTargetPlatform == TargetPlatform.android) {

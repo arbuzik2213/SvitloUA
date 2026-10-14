@@ -153,6 +153,7 @@ class Settings extends ChangeNotifier {
   bool _remind = false;
   Set<int> _leads = {60, 30, 10, 0};
   bool _remindBack = false;
+  bool _emergencyAlerts = true;
   WidgetStyle _widgetStyle = WidgetStyle.solid;
 
   ThemeModeSetting get theme => _theme;
@@ -173,6 +174,9 @@ class Settings extends ChangeNotifier {
 
   /// Також повідомляти, коли світло мають увімкнути.
   bool get remindBack => _remindBack;
+
+  /// Сповіщати, коли починаються екстрені відключення.
+  bool get emergencyAlerts => _emergencyAlerts;
 
   /// Фон віджета на головному екрані.
   WidgetStyle get widgetStyle => _widgetStyle;
@@ -196,6 +200,7 @@ class Settings extends ChangeNotifier {
     final saved = prefs.getStringList('remind_leads');
     if (saved != null) _leads = saved.map(int.parse).toSet();
     _remindBack = prefs.getBool('remind_back') ?? false;
+    _emergencyAlerts = prefs.getBool('emergency_alerts') ?? true;
     _widgetStyle = WidgetStyle.values
             .where((w) => w.name == prefs.getString('widget_style'))
             .firstOrNull ??
@@ -257,6 +262,12 @@ class Settings extends ChangeNotifier {
     _remindBack = v;
     notifyListeners();
     await (await SharedPreferences.getInstance()).setBool('remind_back', v);
+  }
+
+  Future<void> setEmergencyAlerts(bool v) async {
+    _emergencyAlerts = v;
+    notifyListeners();
+    await (await SharedPreferences.getInstance()).setBool('emergency_alerts', v);
   }
 
   Future<void> setWidgetStyle(WidgetStyle v) async {

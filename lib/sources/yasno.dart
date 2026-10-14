@@ -5,6 +5,7 @@ import 'package:http/http.dart' as http;
 import '../address.dart';
 import '../models.dart';
 import '../regions.dart';
+import 'common.dart';
 
 /// Публічне API Yasno: пошук адреси і графік для Києва та Дніпропетровщини.
 class YasnoApi {
@@ -114,6 +115,18 @@ class YasnoApi {
   }
 }
 
+/// Yasno ставить на сьогодні статус «EmergencyShutdowns», коли графіки
+/// скасовано через екстрені відключення.
+bool yasnoEmergency(Map<String, dynamic> json, String? queue) {
+  final group = queue?.replaceFirst('GPV', '');
+  for (final e in json.entries) {
+    if (group != null && e.key != group) continue;
+    final v = e.value;
+    if (v is Map && v['today'] is Map && v['today']['status'] == 'EmergencyShutdowns') return true;
+  }
+  return false;
+}
+
 /// Формат Yasno: { "20.1": { "today": { "date", "status", "slots": [
 /// {start, end, type}] }, "tomorrow": ..., "updatedOn" } },
 /// де start/end — хвилини від початку дня, type — Definite / NotPlanned.
@@ -135,6 +148,8 @@ RegionSchedule parseYasnoSchedule(Map<String, dynamic> json) {
       if (day is! Map || day['date'] == null) continue;
       // Графік на завтра ще не опубліковано — не показуємо порожній день.
       if (day['status'] == 'WaitingForSchedule') continue;
+      // Екстрені відключення: графік скасовано, порожні слоти — не «світло є».
+      if (day['status'] == 'EmergencyShutdowns') continue;
 
       final start =
           DateTime.parse('${day['date']}').millisecondsSinceEpoch ~/ 1000;
@@ -162,7 +177,7 @@ RegionSchedule parseYasnoSchedule(Map<String, dynamic> json) {
     queueNames: {for (final k in sortedNames) k: names[k]!},
     days: days,
     updated: updated.isEmpty ? '' : _formatUpdated(updated),
-    today: today ?? 0,
+    today: today ?? kyivToday(),
     source: 'Yasno',
   );
 }

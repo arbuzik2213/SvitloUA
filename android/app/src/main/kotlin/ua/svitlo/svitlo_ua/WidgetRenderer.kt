@@ -48,13 +48,13 @@ class WidgetRenderer(
   private val iv: List<Iv> = parseIv(d?.optJSONArray("iv"))
 
   /** Усі збережені місця (якщо їх кілька — віджет показує список). */
-  private class PlaceRow(val name: String, val queue: String, val iv: List<Iv>, val empty: Boolean)
+  private class PlaceRow(val name: String, val queue: String, val iv: List<Iv>, val empty: Boolean, val em: Boolean)
 
   private val places: List<PlaceRow> = buildList {
     val a = d?.optJSONArray("places") ?: return@buildList
     for (i in 0 until a.length()) {
       val o = a.getJSONObject(i)
-      add(PlaceRow(o.optString("name"), o.optString("queue"), parseIv(o.optJSONArray("iv")), o.optBoolean("empty")))
+      add(PlaceRow(o.optString("name"), o.optString("queue"), parseIv(o.optJSONArray("iv")), o.optBoolean("empty"), o.optBoolean("em")))
     }
   }
 
@@ -151,7 +151,12 @@ class WidgetRenderer(
     if (end >= iv.last().end && end - now > 86400) null else end
   }
 
+  /** Екстрені відключення: графіки зараз можуть не діяти. */
+  private val emergency = d?.optBoolean("em") == true
+  private val red = Color.parseColor("#D9442E")
+
   private val statusText: String = when {
+    emergency -> s("em")
     d == null -> "Світло"
     cur == null -> if (d.optBoolean("empty")) s("on") else "—"
     cur.power == 0 -> s("on")
@@ -160,6 +165,7 @@ class WidgetRenderer(
   }
 
   private val subText: String = when {
+    emergency -> s("emSub")
     d == null -> "Відкрийте застосунок і додайте адресу"
     cur == null -> if (d.optBoolean("empty")) s("none") else s("unknown")
     curEnd == null -> ""
@@ -236,13 +242,17 @@ class WidgetRenderer(
     return base
   }
 
-  private fun statusColor() = if (cur?.power == 1 || colorful) ink else barOn
+  private fun statusColor() = when {
+    emergency && !colorful -> red
+    cur?.power == 1 || colorful -> ink
+    else -> barOn
+  }
 
   private fun drawSmall(cv: Canvas, a: RectF) {
     var y = drawHeader(cv, a) + dp(10f)
     val st = display(15f, statusColor())
     y = fitText(cv, statusText, st, a.left, y, a.width(), 11f) + st.descent()
-    val end = curEnd
+    val end = if (emergency) null else curEnd
     if (end != null) {
       // Великий час — коли зміниться стан.
       val tmpl = when (cur?.power) { 0 -> s("next"); 1 -> s("back"); else -> s("until") }
@@ -343,13 +353,14 @@ class WidgetRenderer(
       if (c0 != null) for (x in pl.iv) if (x.power == c0.power && x.start == end) end = x.end
       val known = end != null && !(end >= (pl.iv.lastOrNull()?.end ?: 0) && end - now > 86400)
       val status = when {
+        pl.em -> s("em")
         c0 == null -> if (pl.empty) s("on") else "—"
         c0.power == 0 -> s("on")
         c0.power == 1 -> s("off")
         else -> s("maybe")
       }
       val sub = when {
-        c0 == null || !known -> ""
+        pl.em || c0 == null || !known -> ""
         c0.power == 0 -> s("next", time(end!!))
         c0.power == 1 -> s("back", time(end!!))
         else -> s("until", time(end!!))
@@ -369,7 +380,11 @@ class WidgetRenderer(
         else -> { p.color = barOn; cv.drawCircle(a.left + dot / 2, cy, dot / 2, p) }
       }
       // Праворуч — стан і час; ліворуч — назва й черга.
-      val stP = display(12.5f, if (c0?.power == 1 || colorful) ink else barOn)
+      val stP = display(12.5f, when {
+        pl.em && !colorful -> red
+        c0?.power == 1 || colorful -> ink
+        else -> barOn
+      })
       val right = if (sub.isEmpty()) status else "$status · $sub"
       val rightW = min(stP.measureText(right), a.width() * 0.6f)
       val rightTxt = TextUtils.ellipsize(right, stP, rightW, TextUtils.TruncateAt.END).toString()

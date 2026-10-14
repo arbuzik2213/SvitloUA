@@ -525,4 +525,12 @@ const translations = <String, List<String>>{
   'Коли за графіком мають увімкнути світло': ['When power is scheduled to return', 'Cuando la luz debería volver según el horario', 'Kiedy według harmonogramu wraca prąd', 'Wenn der Strom laut Plan zurückkommt'],
   'Показати приклад': ['Show an example', 'Mostrar un ejemplo', 'Pokaż przykład', 'Beispiel anzeigen'],
   'Так виглядатиме нагадування': ['This is how a reminder will look', 'Así se verá el recordatorio', 'Tak będzie wyglądać przypomnienie', 'So sieht eine Erinnerung aus'],
+  'ЕКСТРЕНІ ВІДКЛЮЧЕННЯ': ['EMERGENCY OUTAGES', 'CORTES DE EMERGENCIA', 'WYŁĄCZENIA AWARYJNE', 'NOTABSCHALTUNGEN'],
+  'Екстрені відключення': ['Emergency outages', 'Cortes de emergencia', 'Wyłączenia awaryjne', 'Notabschaltungen'],
+  'графіки зараз можуть не діяти': ['schedules may not apply now', 'los horarios pueden no aplicarse', 'harmonogramy mogą teraz nie obowiązywać', 'Pläne gelten evtl. gerade nicht'],
+  'Поки діють екстрені відключення, графік може не збігатися з дійсністю.': ['While emergency outages are in effect, the schedule may not match reality.', 'Mientras haya cortes de emergencia, el horario puede no coincidir con la realidad.', 'Podczas wyłączeń awaryjnych harmonogram może nie odpowiadać rzeczywistości.', 'Während Notabschaltungen kann der Plan von der Realität abweichen.'],
+  'Екстрені відключення: Yasno повідомляє, що графіки зараз не діють. Світло можуть вимикати без попередження.': ['Emergency outages: Yasno says schedules are not in effect now. Power may be cut without warning.', 'Cortes de emergencia: Yasno informa que los horarios no se aplican ahora. Pueden cortar la luz sin aviso.', 'Wyłączenia awaryjne: Yasno informuje, że harmonogramy teraz nie obowiązują. Prąd mogą wyłączać bez uprzedzenia.', 'Notabschaltungen: Yasno meldet, dass die Pläne gerade nicht gelten. Strom kann ohne Vorwarnung abgeschaltet werden.'],
+  '⚠️ {0}: екстрені відключення': ['⚠️ {0}: emergency outages', '⚠️ {0}: cortes de emergencia', '⚠️ {0}: wyłączenia awaryjne', '⚠️ {0}: Notabschaltungen'],
+  'Повідомляти про екстрені відключення': ['Alert about emergency outages', 'Avisar de cortes de emergencia', 'Powiadamiaj o wyłączeniach awaryjnych', 'Bei Notabschaltungen benachrichtigen'],
+  'Коли графіки скасовують через аварію чи дефіцит': ['When schedules are cancelled due to an accident or shortage', 'Cuando se cancelan los horarios por avería o déficit', 'Gdy harmonogramy są odwoływane z powodu awarii lub deficytu', 'Wenn Pläne wegen Störung oder Mangel ausgesetzt werden'],
 };

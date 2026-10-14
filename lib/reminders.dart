@@ -1,4 +1,6 @@
 import 'package:flutter/foundation.dart';
+import 'package:flutter/painting.dart' show Color;
+import 'package:shared_preferences/shared_preferences.dart';
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import 'package:timezone/data/latest_all.dart' as tzdata;
 import 'package:timezone/timezone.dart' as tz;
@@ -199,6 +201,56 @@ class Reminders {
         threadIdentifier: r.group,
       ),
     );
+  }
+
+  /// Сповіщення про екстрені відключення: одне на кожну нову подію для
+  /// місця (той самий текст повторно не надсилаємо).
+  Future<void> alertEmergencies(List<(Place, String?)> items) async {
+    if (!supported) return;
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      for (final (place, text) in items) {
+        final key = 'emergency_seen_${place.id}';
+        if (text == null) {
+          await prefs.remove(key);
+          continue;
+        }
+        final sig = text.hashCode.toString();
+        if (prefs.getString(key) == sig) continue;
+        await prefs.setString(key, sig);
+        if (!Settings.instance.emergencyAlerts) continue;
+        await _init();
+        final q = place.address?.queue;
+        await _plugin.show(
+          id: 500 + (place.id.hashCode & 0xFF),
+          title: tr('⚠️ {0}: екстрені відключення', [place.name]),
+          body: text,
+          notificationDetails: NotificationDetails(
+            android: AndroidNotificationDetails(
+              'emergency',
+              tr('Екстрені відключення'),
+              channelDescription: tr('Коли графіки скасовують через аварію чи дефіцит'),
+              importance: Importance.max,
+              priority: Priority.max,
+              icon: 'ic_stat_bolt',
+              color: const Color(0xFFD9442E),
+              subText: q == null ? place.name : '${place.name} · ${tr('черга {0}', [queueShort(q)])}',
+              styleInformation: BigTextStyleInformation(text),
+              category: AndroidNotificationCategory.alarm,
+            ),
+            iOS: DarwinNotificationDetails(
+              presentAlert: true,
+              presentSound: true,
+              subtitle: place.name,
+              threadIdentifier: place.id,
+              interruptionLevel: InterruptionLevel.timeSensitive,
+            ),
+          ),
+        );
+      }
+    } catch (e) {
+      debugPrint('emergency: $e');
+    }
   }
 
   /// Приклад нагадування «через 30 хв» — щоб побачити, як воно виглядає.

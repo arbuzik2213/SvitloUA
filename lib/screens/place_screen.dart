@@ -448,7 +448,12 @@ class _PlaceScreenState extends State<PlaceScreen> with WidgetsBindingObserver {
       ));
     }
 
-    if (result.notice != null) {
+    if (result.emergency != null) {
+      widgets.add(const SizedBox(height: 16));
+      widgets.add(EmergencyCard(text: result.emergency!));
+    }
+
+    if (result.notice != null && result.notice != result.emergency) {
       widgets.add(const SizedBox(height: 16));
       widgets.add(_NoticeCard(text: result.notice!));
     }
@@ -457,6 +462,8 @@ class _PlaceScreenState extends State<PlaceScreen> with WidgetsBindingObserver {
       widgets.addAll(_noScheduleSource(p, oblast, result));
     } else if (schedule.days.isEmpty && result.news.isNotEmpty) {
       widgets.addAll(_unpublished(p, oblast));
+    } else if (schedule.days.isEmpty && result.emergency != null) {
+      // Графік скасовано — не пишемо «відключень не заплановано».
     } else if (schedule.days.isEmpty) {
       widgets.addAll(_noOutages(p, schedule));
     } else if (queue == null || !schedule.queueNames.containsKey(queue)) {
@@ -774,6 +781,45 @@ class _PlaceScreenState extends State<PlaceScreen> with WidgetsBindingObserver {
         ),
       ],
     ];
+  }
+}
+
+/// Екстрені відключення: червона картка над графіком.
+class EmergencyCard extends StatelessWidget {
+  const EmergencyCard({super.key, required this.text});
+  final String text;
+
+  static const red = Color(0xFFD9442E);
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.fromLTRB(18, 16, 18, 18),
+      decoration: BoxDecoration(
+        color: red,
+        borderRadius: BorderRadius.circular(18),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(children: [
+            const Icon(CupertinoIcons.exclamationmark_triangle_fill, color: Colors.white, size: 18),
+            const SizedBox(width: 8),
+            Expanded(
+              child: Text(tr('ЕКСТРЕНІ ВІДКЛЮЧЕННЯ'),
+                  style: label(Colors.white.withValues(alpha: 0.9))),
+            ),
+          ]),
+          const SizedBox(height: 10),
+          Text(text, style: body(15.5, color: Colors.white, height: 1.4)),
+          const SizedBox(height: 10),
+          Text(
+            tr('Поки діють екстрені відключення, графік може не збігатися з дійсністю.'),
+            style: body(13, color: Colors.white.withValues(alpha: 0.8), height: 1.35),
+          ),
+        ],
+      ),
+    );
   }
 }
 

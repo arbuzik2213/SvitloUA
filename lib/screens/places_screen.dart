@@ -2,9 +2,11 @@ import 'dart:async';
 
 import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 import '../models.dart';
 import '../places.dart';
+import '../reminders.dart';
 import '../refresh.dart';
 import '../regions.dart';
 import '../sources/common.dart';
@@ -76,10 +78,12 @@ class _PlacesScreenState extends State<PlacesScreen>
 
   /// Останні завантажені графіки карток — для нагадувань.
   final _loaded = <String, RegionSchedule>{};
+  final _emergency = <String, String?>{};
   Timer? _remindDebounce;
 
   void _onLoaded(Place place, LoadResult r) {
     _loaded[place.id] = r.schedule;
+    _emergency[place.id] = r.emergency;
     _scheduleReminders();
   }
 
@@ -91,7 +95,7 @@ class _PlacesScreenState extends State<PlacesScreen>
           if (_loaded[p.id] != null) (p, _loaded[p.id]!),
       ];
       // Статистика, нагадування й віджет — з тих самих даних.
-      afterSchedulesLoaded(items);
+      afterSchedulesLoaded(items, emergencies: _emergency);
     });
   }
 
@@ -105,6 +109,17 @@ class _PlacesScreenState extends State<PlacesScreen>
     Settings.instance.addListener(_scheduleReminders);
     _clock = Timer.periodic(
         const Duration(seconds: 30), (_) => setState(() => _now = _unixNow()));
+    _askNotificationsOnce();
+  }
+
+  /// Один раз питаємо дозвіл на сповіщення: про екстрені відключення
+  /// повідомляємо й без увімкнених нагадувань.
+  Future<void> _askNotificationsOnce() async {
+    final prefs = await SharedPreferences.getInstance();
+    if (prefs.getBool('asked_notifications') == true) return;
+    if (!Settings.instance.emergencyAlerts || _store.places.isEmpty) return;
+    await prefs.setBool('asked_notifications', true);
+    await Reminders.instance.requestPermission();
   }
 
   @override
@@ -400,6 +415,14 @@ class _PlaceCardState extends State<_PlaceCard> {
     if (r == null) return (tr('Завантаження…'), ' ', p.line, null);
 
     final s = r.schedule;
+    if (r.emergency != null) {
+      return (
+        tr('Екстрені відключення'),
+        tr('графіки зараз можуть не діяти'),
+        const Color(0xFFD9442E),
+        s.days[s.today]?[a.queue],
+      );
+    }
     if (!o.schedule) {
       return r.notice == null
           ? (tr('Відключень немає'), tr('за адресою зараз'), p.light, null)
