@@ -108,6 +108,9 @@ class WidgetData {
         'clear': tr('без відключень'),
         'updated': tr('Оновлено {0}'),
         'now': tr('зараз'),
+        // Одиниці часу мовою застосунку: «год»/«h», «хв»/«min».
+        'h': formatHoursMinutes(1, 0).replaceAll('1', '').trim(),
+        'm': formatHoursMinutes(0, 1).replaceAll('1', '').trim(),
         'em': tr('⚠ Екстрене відключення'),
         'emOff': tr('Графік не діє'),
         'emSub': tr('екстрені відключення в регіоні'),

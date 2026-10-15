@@ -359,18 +359,18 @@ class WidgetRenderer(
     }
   }
 
-  /** Кілька місць: кожне — назва, стан, до котрої, і смужка на 12 год. */
+  /** Кілька місць: назва, великий стан, коли зміниться, смужка на 12 год з годинами. */
   private fun drawList(cv: Canvas, a: RectF) {
     val n = places.size
-    val minRow = dp(46f)
-    val gap = dp(10f)
+    val gap = dp(14f)
+    val minRow = dp(64f)
     val fit = max(1, min(n, ((a.height() + gap) / (minRow + gap)).toInt()))
     val rowH = (a.height() - gap * (fit - 1)) / fit
     val from = now - now % 3600
-    val p = Paint(Paint.ANTI_ALIAS_FLAG)
     for (k in 0 until fit) {
       val pl = places[k]
       val top = a.top + k * (rowH + gap)
+      val bottom = top + rowH
       val c0 = pl.iv.firstOrNull { it.start <= now && now < it.end }
       var end = c0?.end
       if (c0 != null) for (x in pl.iv) if (x.power == c0.power && x.start == end) end = x.end
@@ -383,54 +383,91 @@ class WidgetRenderer(
         else -> s("maybe")
       }
       val sub = when {
-        c0 == null || !known -> ""
-        c0.power == 0 -> s("next", time(end!!))
-        c0.power == 1 -> s("back", time(end!!))
-        else -> s("until", time(end!!))
-      }
-      // Крапка стану.
-      val dot = dp(8f)
-      val nameP = body(13.5f, ink, 600)
-      val cy = top - nameP.ascent() / 2 + dp(2f)
-      p.style = Paint.Style.FILL
-      when {
-        c0?.power == 1 -> {
-          p.style = Paint.Style.STROKE; p.strokeWidth = dp(1.8f); p.color = ink
-          cv.drawCircle(a.left + dot / 2, cy, dot / 2 - dp(0.9f), p)
-          p.style = Paint.Style.FILL
+        pl.em && c0 == null -> s("emSub")
+        c0 == null -> if (pl.empty) s("noSchedSub") else s("unknown")
+        !known -> ""
+        else -> {
+          val tm = time(end!!)
+          val left = formatLeft(end - now)
+          when (c0.power) {
+            0 -> s("next", tm)
+            1 -> s("back", tm)
+            else -> s("until", tm)
+          } + " · " + left
         }
-        c0 == null && !pl.empty -> { p.color = line; cv.drawCircle(a.left + dot / 2, cy, dot / 2, p) }
-        else -> { p.color = barOn; cv.drawCircle(a.left + dot / 2, cy, dot / 2, p) }
       }
-      // Праворуч — стан і час; ліворуч — назва й черга.
-      val stP = display(12.5f, when {
+      val statusColor = when {
         pl.em && c0 == null && !colorful -> red
         c0?.power == 1 || colorful -> ink
         else -> barOn
-      })
-      val right = if (sub.isEmpty()) status else "$status · $sub"
-      val rightW = min(stP.measureText(right), a.width() * 0.6f)
-      val rightTxt = TextUtils.ellipsize(right, stP, rightW, TextUtils.TruncateAt.END).toString()
-      cv.drawText(rightTxt, a.right - stP.measureText(rightTxt), top - nameP.ascent(), stP)
-      val nameX = a.left + dot + dp(8f)
-      val nameW = a.right - rightW - dp(10f) - nameX
-      val title = listOf(pl.name, pl.street, pl.queue).filter { it.isNotEmpty() }.joinToString(" · ")
-      cv.drawText(TextUtils.ellipsize(title, nameP, nameW, TextUtils.TruncateAt.END).toString(), nameX, top - nameP.ascent(), nameP)
-      // Смужка на 12 год.
-      val barH = min(dp(12f), rowH - (nameP.descent() - nameP.ascent()) - dp(8f))
+      }
+
+      // 1. Назва · вулиця · черга — дрібно.
+      val nameP = body(11.5f, muted, 500)
+      var y = top - nameP.ascent()
+      val title = listOf(pl.name, pl.street, if (pl.queue.isEmpty()) "" else s("queue", pl.queue))
+          .filter { it.isNotEmpty() }.joinToString(" · ")
+      cv.drawText(TextUtils.ellipsize(title, nameP, a.width(), TextUtils.TruncateAt.END).toString(), a.left, y, nameP)
+      y += nameP.descent() + dp(4f)
+
+      // 2. Великий стан.
+      val roomy = rowH > dp(96f)
+      val stP = display(if (roomy) 20f else 16f, statusColor)
+      y = fitText(cv, status, stP, a.left, y, a.width(), 12f) + stP.descent()
+
+      // 3. Коли зміниться — окремим рядком, без обрізання часу.
+      if (sub.isNotEmpty()) {
+        val subP = body(if (roomy) 13.5f else 12.5f, ink, 500)
+        y = fitText(cv, sub, subP, a.left, y + dp(2f), a.width(), 10f) + subP.descent()
+      }
+
+      // 4. Внизу: смужка на 12 год з годинами або червоний напис.
       if (pl.em) {
         val ep = body(11.5f, if (colorful) ink else red, 600)
         cv.drawText(TextUtils.ellipsize(s("em"), ep, a.width(), TextUtils.TruncateAt.END).toString(),
-            a.left, top + rowH - ep.descent(), ep)
-      } else if (barH > dp(4f)) {
-        val bt = top + rowH - barH
-        drawStripFor(cv, RectF(a.left, bt, a.right, bt + barH), pl.iv, from, 12 * 3600, 24, true)
+            a.left, bottom - ep.descent(), ep)
+      } else if (pl.iv.isNotEmpty()) {
+        val labels = body(9.5f, muted, 500)
+        val labelsH = labels.descent() - labels.ascent()
+        val withLabels = bottom - y > dp(10f) + labelsH + dp(14f)
+        val barH = dp(10f)
+        val barBottom = if (withLabels) bottom - labelsH - dp(3f) else bottom
+        if (barBottom - barH > y + dp(4f)) {
+          drawStripFor(cv, RectF(a.left, barBottom - barH, a.right, barBottom), pl.iv, from, 12 * 3600, 24, true)
+          if (withLabels) drawListLabels(cv, a.left, a.right, barBottom + dp(3f), from, labels)
+        }
       }
     }
     if (fit < n) {
       val more = "+${n - fit}"
       val mp = body(11f, muted, 600)
       cv.drawText(more, a.right - mp.measureText(more), a.bottom + dp(10f), mp)
+    }
+  }
+
+  /** «зараз», +3, +6, +9, +12 год під смужкою. */
+  private fun drawListLabels(cv: Canvas, left: Float, right: Float, top: Float, from: Long, paint: TextPaint) {
+    for (i in 0..4) {
+      val t0 = from + 3 * 3600L * i
+      val txt = if (i == 0) s("now") else hm.format(Instant.ofEpochSecond(t0))
+      val x = left + (right - left) * i / 4
+      val tw = paint.measureText(txt)
+      val tx = when (i) { 0 -> x; 4 -> x - tw; else -> x - tw / 2 }
+      cv.drawText(txt, tx, top - paint.ascent(), paint)
+    }
+  }
+
+  /** «2 год 30 хв» / «45 хв». */
+  private fun formatLeft(sec: Long): String {
+    val m = (sec + 59) / 60
+    val h = m / 60
+    val mm = m % 60
+    val hs = s("h").ifEmpty { "год" }
+    val ms = s("m").ifEmpty { "хв" }
+    return when {
+      h == 0L -> "$mm $ms"
+      mm == 0L -> "$h $hs"
+      else -> "$h $hs $mm $ms"
     }
   }
 
