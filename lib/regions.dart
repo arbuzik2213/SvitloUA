@@ -329,3 +329,95 @@ const oblasts = <Oblast>[
 ];
 
 Oblast? oblastById(String? id) => oblasts.where((o) => o.id == id).firstOrNull;
+
+/// Місто для швидкого вибору: «Чернігів» → Чернігівська область.
+class City {
+  final String name;
+  final String latin;
+  final String oblastId;
+
+  /// Обласний центр (показуємо в списку одразу; решту — лише в пошуку).
+  final bool center;
+  const City(this.name, this.latin, this.oblastId, {this.center = false});
+
+  Oblast get oblast => oblasts.firstWhere((o) => o.id == oblastId);
+
+  /// Назва мовою застосунку (латиницею для іноземних мов).
+  String get title => currentLang == AppLang.uk ? name : latin;
+}
+
+const cities = [
+  City('Вінниця', 'Vinnytsia', 'vinnytsia', center: true),
+  City('Луцьк', 'Lutsk', 'volyn', center: true),
+  City('Дніпро', 'Dnipro', 'dnipro', center: true),
+  City('Житомир', 'Zhytomyr', 'zhytomyr', center: true),
+  City('Ужгород', 'Uzhhorod', 'zakarpattia', center: true),
+  City('Запоріжжя', 'Zaporizhzhia', 'zaporizhzhia', center: true),
+  City('Івано-Франківськ', 'Ivano-Frankivsk', 'ivano-frankivsk', center: true),
+  City('Кропивницький', 'Kropyvnytskyi', 'kirovohrad', center: true),
+  City('Львів', 'Lviv', 'lviv', center: true),
+  City('Миколаїв', 'Mykolaiv', 'mykolaiv', center: true),
+  City('Одеса', 'Odesa', 'odesa', center: true),
+  City('Полтава', 'Poltava', 'poltava', center: true),
+  City('Рівне', 'Rivne', 'rivne', center: true),
+  City('Суми', 'Sumy', 'sumy', center: true),
+  City('Тернопіль', 'Ternopil', 'ternopil', center: true),
+  City('Харків', 'Kharkiv', 'kharkiv', center: true),
+  City('Херсон', 'Kherson', 'kherson', center: true),
+  City('Хмельницький', 'Khmelnytskyi', 'khmelnytskyi', center: true),
+  City('Черкаси', 'Cherkasy', 'cherkasy', center: true),
+  City('Чернівці', 'Chernivtsi', 'chernivtsi', center: true),
+  City('Чернігів', 'Chernihiv', 'chernihiv', center: true),
+  // Інші великі міста — знаходяться пошуком.
+  City('Бровари', 'Brovary', 'kyiv-region'),
+  City('Біла Церква', 'Bila Tserkva', 'kyiv-region'),
+  City('Ірпінь', 'Irpin', 'kyiv-region'),
+  City('Буча', 'Bucha', 'kyiv-region'),
+  City('Бориспіль', 'Boryspil', 'kyiv-region'),
+  City('Фастів', 'Fastiv', 'kyiv-region'),
+  City('Обухів', 'Obukhiv', 'kyiv-region'),
+  City('Вишгород', 'Vyshhorod', 'kyiv-region'),
+  City('Кривий Ріг', 'Kryvyi Rih', 'dnipro'),
+  City("Кам'янське", 'Kamianske', 'dnipro'),
+  City('Нікополь', 'Nikopol', 'dnipro'),
+  City('Павлоград', 'Pavlohrad', 'dnipro'),
+  City('Новомосковськ', 'Novomoskovsk', 'dnipro'),
+  City('Краматорськ', 'Kramatorsk', 'donetsk'),
+  City("Слов'янськ", 'Sloviansk', 'donetsk'),
+  City('Кременчук', 'Kremenchuk', 'poltava'),
+  City('Лубни', 'Lubny', 'poltava'),
+  City('Миргород', 'Myrhorod', 'poltava'),
+  City('Ізмаїл', 'Izmail', 'odesa'),
+  City('Чорноморськ', 'Chornomorsk', 'odesa'),
+  City('Білгород-Дністровський', 'Bilhorod-Dnistrovskyi', 'odesa'),
+  City('Мукачево', 'Mukachevo', 'zakarpattia'),
+  City('Берегове', 'Berehove', 'zakarpattia'),
+  City("Кам'янець-Подільський", 'Kamianets-Podilskyi', 'khmelnytskyi'),
+  City('Шепетівка', 'Shepetivka', 'khmelnytskyi'),
+  City('Умань', 'Uman', 'cherkasy'),
+  City('Сміла', 'Smila', 'cherkasy'),
+  City('Бердичів', 'Berdychiv', 'zhytomyr'),
+  City('Коростень', 'Korosten', 'zhytomyr'),
+  City('Новоград-Волинський', 'Zviahel', 'zhytomyr'),
+  City('Коломия', 'Kolomyia', 'ivano-frankivsk'),
+  City('Калуш', 'Kalush', 'ivano-frankivsk'),
+  City('Дрогобич', 'Drohobych', 'lviv'),
+  City('Стрий', 'Stryi', 'lviv'),
+  City('Червоноград', 'Sheptytskyi', 'lviv'),
+  City('Ковель', 'Kovel', 'volyn'),
+  City('Володимир', 'Volodymyr', 'volyn'),
+  City('Вараш', 'Varash', 'rivne'),
+  City('Дубно', 'Dubno', 'rivne'),
+  City('Шостка', 'Shostka', 'sumy'),
+  City('Конотоп', 'Konotop', 'sumy'),
+  City('Ніжин', 'Nizhyn', 'chernihiv'),
+  City('Прилуки', 'Pryluky', 'chernihiv'),
+  City('Олександрія', 'Oleksandriia', 'kirovohrad'),
+  City('Лозова', 'Lozova', 'kharkiv'),
+  City('Ізюм', 'Izium', 'kharkiv'),
+  City('Первомайськ', 'Pervomaisk', 'mykolaiv'),
+  City('Вознесенськ', 'Voznesensk', 'mykolaiv'),
+  City('Жмеринка', 'Zhmerynka', 'vinnytsia'),
+  City('Могилів-Подільський', 'Mohyliv-Podilskyi', 'vinnytsia'),
+  City('Чортків', 'Chortkiv', 'ternopil'),
+];

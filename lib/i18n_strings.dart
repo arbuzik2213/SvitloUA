@@ -70,11 +70,11 @@ const translations = <String, List<String>>{
     '{0} · Plan auf der Website',
   ],
   'Де ви живете?': ['Where do you live?', '¿Dónde vives?', 'Gdzie mieszkasz?', 'Wo wohnen Sie?'],
-  'Оберіть область — далі знайдемо ваш будинок.': [
-    'Choose your region — then we’ll find your building.',
-    'Elige tu región y luego encontraremos tu edificio.',
-    'Wybierz obwód — potem znajdziemy Twój budynek.',
-    'Wählen Sie Ihre Region – dann finden wir Ihr Haus.',
+  'Оберіть область чи місто — далі знайдемо ваш будинок.': [
+    'Choose your region or city — then we’ll find your building.',
+    'Elige tu región o ciudad y luego encontraremos tu edificio.',
+    'Wybierz obwód lub miasto — potem znajdziemy Twój budynek.',
+    'Wählen Sie Region oder Stadt – dann finden wir Ihr Haus.',
   ],
   'Область': ['Region', 'Región', 'Obwód', 'Region'],
   'Обленерго не повернуло черги для цієї адреси. Оберіть її вручну — номер є в офіційному списку адрес.': [
@@ -547,4 +547,7 @@ const translations = <String, List<String>>{
   'екстрені відключення в регіоні': ['emergency outages in the region', 'cortes de emergencia en la región', 'wyłączenia awaryjne w regionie', 'Notabschaltungen in der Region'],
   '⚠ Екстрене відключення': ['⚠ Emergency outage', '⚠ Corte de emergencia', '⚠ Wyłączenie awaryjne', '⚠ Notabschaltung'],
   'Світло можуть вимикати поза графіком. Якщо у вас світло є — закрийте це повідомлення.': ['Power may be cut outside the schedule. If you have power, dismiss this message.', 'Pueden cortar la luz fuera del horario. Si tienes luz, cierra este aviso.', 'Prąd może być wyłączany poza harmonogramem. Jeśli masz prąd, zamknij ten komunikat.', 'Strom kann außerhalb des Plans abgeschaltet werden. Wenn Sie Strom haben, schließen Sie diese Meldung.'],
+  'Область або місто': ['Region or city', 'Región o ciudad', 'Obwód lub miasto', 'Region oder Stadt'],
+  'ОБЛАСТІ': ['REGIONS', 'REGIONES', 'OBWODY', 'REGIONEN'],
+  'МІСТА': ['CITIES', 'CIUDADES', 'MIASTA', 'STÄDTE'],
 };

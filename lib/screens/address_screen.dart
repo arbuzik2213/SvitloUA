@@ -178,7 +178,7 @@ class _OblastScreenState extends State<OblastScreen> {
     super.dispose();
   }
 
-  Future<void> _choose(Oblast o) async {
+  Future<void> _choose(Oblast o, {String? city}) async {
     SavedAddress? address;
     final source = addressSourceFor(o);
     if (o.needsAddress) {
@@ -187,8 +187,8 @@ class _OblastScreenState extends State<OblastScreen> {
         context,
         MaterialPageRoute(
           builder: (_) => o.requiresAddress && source != null
-              ? AddressSearchScreen(oblast: o, source: source)
-              : QueuePickScreen(oblast: o, addressSource: source),
+              ? AddressSearchScreen(oblast: o, source: source, city: city)
+              : QueuePickScreen(oblast: o, addressSource: source, city: city),
         ),
       );
       if (address == null) return;
@@ -205,12 +205,20 @@ class _OblastScreenState extends State<OblastScreen> {
   @override
   Widget build(BuildContext context) {
     final p = context.palette;
+    final q = _q.toLowerCase();
     final list = oblasts
         .where((o) =>
-            _q.isEmpty ||
-                o.name.toLowerCase().contains(_q.toLowerCase()) ||
-                o.title.toLowerCase().contains(_q.toLowerCase()))
+            q.isEmpty ||
+                o.name.toLowerCase().contains(q) ||
+                o.title.toLowerCase().contains(q))
         .toList();
+    // Міста: без пошуку — обласні центри, з пошуком — усі збіги.
+    final cityList = cities
+        .where((c) => q.isEmpty
+            ? c.center
+            : c.name.toLowerCase().contains(q) || c.latin.toLowerCase().contains(q))
+        .toList()
+      ..sort((a, b) => a.title.compareTo(b.title));
 
     return Scaffold(
       body: SafeArea(
@@ -231,12 +239,12 @@ class _OblastScreenState extends State<OblastScreen> {
                     _Heading(
                       over: '',
                       title: tr('Де ви живете?'),
-                      subtitle: tr('Оберіть область — далі знайдемо ваш будинок.'),
+                      subtitle: tr('Оберіть область чи місто — далі знайдемо ваш будинок.'),
                     ),
                     const SizedBox(height: 20),
                     _Search(
                       controller: _search,
-                      placeholder: tr('Область'),
+                      placeholder: tr('Область або місто'),
                       onChanged: (v) => setState(() => _q = v.trim()),
                     ),
                     const SizedBox(height: 8),
@@ -247,6 +255,8 @@ class _OblastScreenState extends State<OblastScreen> {
             SliverPadding(
               padding: const EdgeInsets.fromLTRB(20, 0, 20, 40),
               sliver: SliverList.list(children: [
+                if (list.isNotEmpty && cityList.isNotEmpty)
+                  _SectionLabel(tr('ОБЛАСТІ')),
                 for (final o in list)
                   _Row(
                     title: o.title,
@@ -255,6 +265,16 @@ class _OblastScreenState extends State<OblastScreen> {
                         ? null
                         : Icon(CupertinoIcons.globe, size: 16, color: p.muted),
                     onTap: () => _choose(o),
+                  ),
+                if (cityList.isNotEmpty) _SectionLabel(tr('МІСТА')),
+                for (final c in cityList)
+                  _Row(
+                    title: c.title,
+                    subtitle: '${c.oblast.title} · ${c.oblast.company}',
+                    trailing: c.oblast.needsAddress
+                        ? null
+                        : Icon(CupertinoIcons.globe, size: 16, color: p.muted),
+                    onTap: () => _choose(c.oblast, city: c.name),
                   ),
               ]),
             ),
@@ -270,9 +290,12 @@ class _OblastScreenState extends State<OblastScreen> {
 
 class AddressSearchScreen extends StatefulWidget {
   const AddressSearchScreen(
-      {super.key, required this.oblast, required this.source});
+      {super.key, required this.oblast, required this.source, this.city});
   final Oblast oblast;
   final AddressSource source;
+
+  /// Місто, обране у списку: одразу шукаємо його на першому кроці.
+  final String? city;
 
   @override
   State<AddressSearchScreen> createState() => _AddressSearchScreenState();
@@ -297,7 +320,13 @@ class _AddressSearchScreenState extends State<AddressSearchScreen> {
   @override
   void initState() {
     super.initState();
-    _query('');
+    final city = widget.city;
+    if (city != null && _lv.title == 'Населений пункт') {
+      _search.text = city;
+      _query(city);
+    } else {
+      _query('');
+    }
   }
 
   @override
@@ -613,11 +642,15 @@ class QueuePickScreen extends StatelessWidget {
     this.path = const [],
     this.reason,
     this.addressSource,
+    this.city,
   });
 
   final Oblast oblast;
   final List<AddressOption> path;
   final String? reason;
+
+  /// Місто з короткого списку — підставляємо в пошук адреси.
+  final String? city;
 
   /// Є пошук за адресою — показуємо його як запасний варіант.
   final AddressSource? addressSource;
@@ -654,7 +687,7 @@ class QueuePickScreen extends StatelessWidget {
                           context,
                           MaterialPageRoute(
                             builder: (_) => AddressSearchScreen(
-                                oblast: oblast, source: addressSource!),
+                                oblast: oblast, source: addressSource!, city: city),
                           ),
                         );
                         if (a != null && context.mounted) {
@@ -793,4 +826,15 @@ class QueueFoundScreen extends StatelessWidget {
       ),
     );
   }
+}
+
+class _SectionLabel extends StatelessWidget {
+  const _SectionLabel(this.text);
+  final String text;
+
+  @override
+  Widget build(BuildContext context) => Padding(
+        padding: const EdgeInsets.fromLTRB(4, 18, 0, 6),
+        child: Text(text, style: label(context.palette.muted)),
+      );
 }
