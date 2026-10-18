@@ -52,3 +52,8 @@ app.*.map.json
 
 # Скріншоти живих перевірок
 test_live/shots/
+
+# Збірки
+*.aab
+*.apk
+*.ipa

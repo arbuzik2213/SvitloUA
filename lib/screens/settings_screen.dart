@@ -14,7 +14,7 @@ import '../i18n.dart';
 class SettingsScreen extends StatelessWidget {
   const SettingsScreen({super.key});
 
-  static const version = '1.8.0';
+  static const version = '1.9.0';
 
   @override
   Widget build(BuildContext context) {
