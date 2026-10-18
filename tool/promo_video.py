@@ -127,10 +127,18 @@ def phones():
             PH[k] = make_phone(k)
     return PH
 
-TOTAL = 21 * FPS
+TOTAL = 25 * FPS
+
+# Час ролика (з озвучкою) → час анімації: сцени розтягнуто під фрази.
+WARP = [(0, 0), (4.5, 3.3), (8.2, 7.3), (14.4, 11.4), (18.9, 15.8), (25, 21)]
+def warp(T):
+    for (a, x), (b, y) in zip(WARP, WARP[1:]):
+        if T <= b:
+            return x + (y - x) * (T - a) / (b - a)
+    return WARP[-1][1]
 
 def frame(fi):
-    t = fi / FPS
+    t = warp(fi / FPS)
     c = Image.new('RGBA', (W, H), BG + (255,))
     d = ImageDraw.Draw(c)
     P = phones()
@@ -235,7 +243,7 @@ if __name__ == '__main__':
         for s in sys.argv[1:]:
             frame(int(float(s) * FPS)).save(f'{ROOT}/store/video/frame_{s}.png')
         sys.exit()
-    out = f'{ROOT}/store/video/YeSvitlo_promo.mp4'
+    out = f'{ROOT}/store/video/YeSvitlo_promo_25s.mp4'
     p = subprocess.Popen(['ffmpeg', '-y', '-loglevel', 'error', '-f', 'rawvideo', '-pix_fmt', 'rgb24',
                           '-s', f'{W}x{H}', '-r', str(FPS), '-i', '-', '-c:v', 'libopenh264', '-b:v', '9M',
                           '-pix_fmt', 'yuv420p', '-movflags', '+faststart', out], stdin=subprocess.PIPE)
