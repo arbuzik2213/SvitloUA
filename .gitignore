@@ -57,3 +57,5 @@ test_live/shots/
 *.aab
 *.apk
 *.ipa
+
+store/video/*.mp4
