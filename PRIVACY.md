@@ -2,7 +2,7 @@
 
 _Оновлено 18 жовтня 2026 року_
 
-«Є Світло» — неофіційний застосунок, що показує графіки відключень електроенергії з відкритих джерел (сайти обленерго, DTEK, Yasno). Розробник: Arbkrava, funnyazsupport@gmail.com.
+«Є Світло» — неофіційний застосунок, що показує графіки відключень електроенергії з відкритих джерел (сайти обленерго, DTEK, Yasno). Розробник: Arbkrava Kravchenko, funnyazsupport@gmail.com.
 
 ## Які дані використовує застосунок
 
@@ -36,7 +36,7 @@ _Оновлено 18 жовтня 2026 року_
 
 # Privacy Policy — “Ye Svitlo”
 
-“Ye Svitlo” is an unofficial app that shows power outage schedules from public sources (regional utilities, DTEK, Yasno). Developer: Arbkrava, funnyazsupport@gmail.com.
+“Ye Svitlo” is an unofficial app that shows power outage schedules from public sources (regional utilities, DTEK, Yasno). Developer: Arbkrava Kravchenko, funnyazsupport@gmail.com.
 
 - Places, addresses and queues you add are stored **only on your device**.
 - When you search for your address, the city, street and house number are sent **directly to your utility's website** (or DTEK/Yasno) to look up your queue and schedule. The developer does not receive or store them.
