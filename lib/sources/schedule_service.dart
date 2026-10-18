@@ -48,8 +48,12 @@ final _endedWords = RegExp(r'скасован|припинен|завершен|
 class ScheduleService {
   final _yasno = YasnoApi(client: Net.client);
 
+  /// Підміна даних для скриншотів магазину (лише в тестах).
+  static Future<LoadResult> Function(Oblast, SavedAddress?)? debugLoad;
+
   /// Графік і, окремо, чи діють зараз екстрені відключення.
   Future<LoadResult> load(Oblast oblast, SavedAddress? address) async {
+    if (debugLoad != null) return debugLoad!(oblast, address);
     final r = await _loadSchedule(oblast, address);
     // Сторінка DTEK уже відкрита після графіка — повідомлення читаємо миттєво.
     final dtek = r.fromCache ? null : await _dtekAttention(oblast);
