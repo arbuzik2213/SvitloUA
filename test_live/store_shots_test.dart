@@ -38,7 +38,7 @@ void main() {
   RegionSchedule sched(String q, List<Span> todaySpans, List<Span> tomorrow) => scheduleFromSpans({
         today: {q: todaySpans},
         today + 86400: {q: tomorrow},
-      }, source: 'Yasno', updated: '${kyivTime(now - 1200)}');
+      }, source: 'Yasno', updated: kyivTime(now - 1200));
 
   final home = sched('GPV3.1', [
     sp(r30(nowMin) - 300, r30(nowMin) - 120),
