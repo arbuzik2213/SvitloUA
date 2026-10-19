@@ -1,7 +1,7 @@
 import 'dart:convert';
 
 import 'package:flutter/foundation.dart';
-import 'package:flutter/painting.dart';
+import 'package:flutter/services.dart';
 import 'package:home_widget/home_widget.dart';
 
 import 'i18n.dart';
@@ -120,13 +120,28 @@ class WidgetData {
     };
   }
 
+  static String? _group;
+
+  /// Назва App Group: після переподпису (Impactor, Sideloadly) вона може
+  /// відрізнятися від нашої, тож питаємо в iOS справжню.
+  static Future<String> _groupId() async {
+    if (_group != null) return _group!;
+    String? id;
+    if (defaultTargetPlatform == TargetPlatform.iOS) {
+      try {
+        id = await const MethodChannel('svitlo/app_group').invokeMethod<String>('id');
+      } catch (_) {}
+    }
+    return _group = id ?? appGroup;
+  }
+
   static Future<void> update(List<(Place, RegionSchedule)> items,
       {Map<String, String?> emergencies = const {}}) async {
     if (!supported) return;
     try {
       final st = Settings.instance;
       final data = build(items, accentHex: _hex(st.accent.day), look: look(st), emergencies: emergencies);
-      await HomeWidget.setAppGroupId(appGroup);
+      await HomeWidget.setAppGroupId(await _groupId());
       await HomeWidget.saveWidgetData<String>('svitlo', data == null ? null : jsonEncode(data));
       if (defaultTargetPlatform == TargetPlatform.android) {
         for (final n in androidNames) {

@@ -13,6 +13,8 @@ widget = proj.new_target(:app_extension, 'SvitloWidget', :ios, '15.5')
 group = proj.main_group.new_group('SvitloWidget', 'SvitloWidget')
 widget.add_file_references([group.new_file('SvitloWidget.swift')])
 group.new_file('Info.plist')
+font = group.new_file('Unbounded.ttf')
+widget.add_resources([font])
 group.new_file('SvitloWidget.entitlements')
 widget.add_system_frameworks(%w[WidgetKit SwiftUI])
 
