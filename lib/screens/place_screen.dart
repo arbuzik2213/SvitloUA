@@ -10,6 +10,7 @@ import '../places.dart';
 import '../stats.dart';
 import '../share_export.dart';
 import '../regions.dart';
+import '../sources/common.dart';
 import '../sources/schedule_service.dart';
 import '../theme.dart';
 import '../widgets/day_strip.dart';
@@ -106,6 +107,16 @@ class _PlaceScreenState extends State<PlaceScreen> with WidgetsBindingObserver {
     try {
       final result = await _service.load(oblast, address);
       if (!mounted || address != _address) return;
+      // Черга будинку змінилася (обленерго перенумерувало черги) —
+      // запамʼятовуємо нову, щоб графік збігався з Yasno / Київ Цифровий.
+      final fresh = result.updatedAddress(address);
+      if (fresh != null && _place != null) {
+        final updated = _place!.copyWith(address: fresh);
+        await PlaceStore.instance.update(updated);
+        if (!mounted) return;
+        _place = updated;
+        _address = fresh;
+      }
       setState(() {
         _result = result;
         if (_place != null) StatsStore.instance.record(_place!, result.schedule);
@@ -615,7 +626,8 @@ class _PlaceScreenState extends State<PlaceScreen> with WidgetsBindingObserver {
         case Power.maybe:
           title = tr('Можливо');
       }
-      subtitle = current.power == Power.off
+      // Відключення до кінця опублікованого графіка — коли увімкнуть, невідомо.
+      subtitle = current.power == Power.off && !_isLastSlot(intervals, current)
           ? tr('увімкнуть о {0}', [kyivTime(ends)])
           : endsText;
       left = tr('ще {0}', [formatDuration(ends - _now)]);
@@ -651,7 +663,7 @@ class _PlaceScreenState extends State<PlaceScreen> with WidgetsBindingObserver {
     for (final day in schedule.sortedDays) {
       final sch = schedule.days[day]![queue];
       if (sch == null || day + 86400 <= _now) continue;
-      if (!Settings.instance.showTomorrow && day > schedule.today) continue;
+      if (!Settings.instance.showTomorrow && day > kyivToday(_now)) continue;
       widgets.addAll(_daySection(p, schedule, day, sch, intervals));
     }
 
@@ -680,8 +692,8 @@ class _PlaceScreenState extends State<PlaceScreen> with WidgetsBindingObserver {
   String _dayWord(RegionSchedule schedule, int t) {
     final dayStart =
         schedule.sortedDays.lastWhere((d) => d <= t, orElse: () => t);
-    if (dayStart == schedule.today) return tr('сьогодні');
-    if (dayStart > schedule.today) return tr('завтра');
+    if (dayStart == kyivToday(_now)) return tr('сьогодні');
+    if (dayStart > kyivToday(_now)) return tr('завтра');
     return kyivShortDate(t);
   }
 
@@ -720,9 +732,9 @@ class _PlaceScreenState extends State<PlaceScreen> with WidgetsBindingObserver {
         .where(
             (iv) => iv.power != Power.on && iv.start < dayEnd && iv.end > day)
         .toList();
-    final heading = day == schedule.today
+    final heading = day == kyivToday(_now)
         ? tr('Сьогодні')
-        : day > schedule.today
+        : day > kyivToday(_now)
             ? tr('Завтра')
             : '';
 

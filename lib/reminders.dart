@@ -84,6 +84,10 @@ List<Reminder> planReminders(
     if (q == null || !s.queueNames.containsKey(q)) continue;
     final sub = '${place.name} · ${tr('черга {0}', [queueShort(q)])}';
     final offs = s.intervalsFor(q).where((iv) => iv.power == Power.off).toList();
+    // Кінець останнього опублікованого дня: відключення, що триває до нього,
+    // не «закінчується» — просто графіка далі ще немає.
+    final days = s.sortedDays.where((d) => s.days[d]![q] != null).toList();
+    final scheduleEnd = days.isEmpty ? null : days.last + 86400;
     for (final iv in offs) {
       if (iv.start > now + 2 * 86400) continue;
       final long = tr('{0} без світла', [formatDuration(iv.end - iv.start)]);
@@ -108,7 +112,10 @@ List<Reminder> planReminders(
                 countdownTo: iv.start,
                 expiresAt: iv.start));
       }
-      if (whenBack && iv.end > now && iv.end < now + 2 * 86400) {
+      if (whenBack &&
+          iv.end > now &&
+          iv.end < now + 2 * 86400 &&
+          (scheduleEnd == null || iv.end < scheduleEnd)) {
         out.add(Reminder(0, iv.end, tr('💡 {0}: світло мають увімкнути', [place.name]),
             tr('За графіком о {0}', [kyivTime(iv.end)]),
             subtitle: sub,
@@ -319,7 +326,9 @@ class Reminders {
   Future<void> _reschedule(List<(Place, RegionSchedule)> items) async {
     final s = Settings.instance;
     await _init();
-    await _plugin.cancelAll();
+    // Лише заплановані: cancelAll() прибирав і вже показані сповіщення
+    // («вимикають світло», екстрені), а графік оновлюється кожні 15 хв.
+    await _plugin.cancelAllPendingNotifications();
     if (!s.remind) return;
     final now = DateTime.now().millisecondsSinceEpoch ~/ 1000;
     for (final r in planReminders(items,

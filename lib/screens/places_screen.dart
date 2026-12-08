@@ -332,6 +332,11 @@ class _PlaceCardState extends State<_PlaceCard> {
     if (o == null || a == null || !o.nativeSchedule) return;
     try {
       final r = await ScheduleService().load(o, a);
+      // Черга будинку змінилася — зберігаємо нову (картка перебудується).
+      final fresh = r.updatedAddress(a);
+      if (fresh != null) {
+        await PlaceStore.instance.update(widget.place.copyWith(address: fresh));
+      }
       if (mounted) setState(() => _result = r);
       widget.onLoaded(r);
     } catch (e) {
@@ -439,7 +444,7 @@ class _PlaceCardState extends State<_PlaceCard> {
           : (tr('Є відключення'), r.notice!.split('\n').first, p.dark, null);
     }
     final today =
-        s.days[s.today]?[a.queue] ?? s.days[kyivToday(widget.now)]?[a.queue];
+        s.days[kyivToday(widget.now)]?[a.queue];
     if (s.days.isEmpty && r.news.isNotEmpty) {
       return (
         tr('ГПВ не опубліковано'),

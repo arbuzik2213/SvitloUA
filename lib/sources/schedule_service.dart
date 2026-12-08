@@ -27,11 +27,28 @@ class LoadResult {
   /// Екстрені (аварійні) відключення: графіки зараз можуть не діяти.
   final String? emergency;
 
+  /// Черга будинку, щойно перевірена в джерелі. Обленерго час від часу
+  /// перенумеровують черги (Київ: 6×2 → 60, Дніпро: → 18), тож черга,
+  /// збережена при додаванні адреси, застаріває і графік «не сходиться».
+  final String? queue;
+
   const LoadResult(this.schedule,
-      {this.fromCache = false, this.notice, this.news = const [], this.emergency});
+      {this.fromCache = false,
+      this.notice,
+      this.news = const [],
+      this.emergency,
+      this.queue});
 
   LoadResult withEmergency(String? e) => LoadResult(schedule,
-      fromCache: fromCache, notice: notice, news: news, emergency: e);
+      fromCache: fromCache, notice: notice, news: news, emergency: e, queue: queue);
+
+  /// Адреса з актуальною чергою, якщо черга змінилася (інакше null).
+  SavedAddress? updatedAddress(SavedAddress? a) {
+    final q = queue;
+    if (a == null || q == null || q == a.queue) return null;
+    if (!schedule.queueNames.containsKey(q)) return null;
+    return SavedAddress(oblastId: a.oblastId, path: a.path, queue: q);
+  }
 }
 
 final _emergencyWords = RegExp(r'екстрен|аварійн\p{L}* відключ|\(ГАВ\)|графік\p{L}*( \S+){0,3} не ді', caseSensitive: false, unicode: true);
@@ -97,11 +114,14 @@ class ScheduleService {
     switch (oblast.kind) {
       case RegionKind.yasno:
         try {
+          final fresh = _yasnoQueue(oblast, address);
           final raw = await _yasno.scheduleRaw(oblast, dso!);
-          return await ok(parseYasnoSchedule(raw),
-              emergency: yasnoEmergency(raw, address?.queue)
+          final queue = await fresh;
+          final r = await ok(parseYasnoSchedule(raw),
+              emergency: yasnoEmergency(raw, queue ?? address?.queue)
                   ? tr('Екстрені відключення: Yasno повідомляє, що графіки зараз не діють. Світло можуть вимикати без попередження.')
                   : null);
+          return LoadResult(r.schedule, emergency: r.emergency, queue: queue);
         } catch (e) {
           errors.add('Yasno: $e');
         }
@@ -109,11 +129,16 @@ class ScheduleService {
         if (DtekBridge.supported) {
           try {
             final raw = await DtekBridge.instance.schedule(oblast.dtekUrl!);
-            return await ok(
+            final house = await _dtekHouse(oblast, address);
+            final r = await ok(
               _parseDtek(raw,
                   Uri.parse(oblast.dtekUrl!).host.replaceFirst('www.', '')),
-              notice: await _dtekNotice(oblast, address),
+              notice: _dtekNotice(house),
             );
+            final queue = ((house?['sub_type_reason'] as List?) ?? const [])
+                .map((x) => '$x')
+                .firstOrNull;
+            return LoadResult(r.schedule, notice: r.notice, queue: queue);
           } catch (e) {
             errors.add('сайт DTEK: $e');
           }
@@ -178,25 +203,45 @@ class ScheduleService {
     throw Exception('Не вдалося завантажити графік.\n${errors.join('\n')}');
   }
 
-  /// DTEK повертає для будинку поточне відключення: тип і час.
-  Future<String?> _dtekNotice(Oblast oblast, SavedAddress? a) async {
+  /// Черга будинку за адресою в Yasno — свіжа, а не та, що збережена.
+  /// Помилка чи будинок не знайдено — null (лишається збережена черга).
+  Future<String?> _yasnoQueue(Oblast oblast, SavedAddress? a) async {
+    final need = oblast.hasCities ? 3 : 2;
+    if (a == null || a.path.length < need) return null;
+    try {
+      return await _yasno
+          .queue(oblast, oblast.hasCities ? a.path.first : null,
+              a.path[a.path.length - 2], a.path.last)
+          .timeout(const Duration(seconds: 15));
+    } catch (_) {
+      return null;
+    }
+  }
+
+  /// Дані будинку на сайті DTEK: черга і поточне відключення.
+  Future<Map<String, dynamic>?> _dtekHouse(
+      Oblast oblast, SavedAddress? a) async {
     if (a == null || a.path.length < 3) return null;
     try {
       final houses = await DtekBridge.instance
           .houses(oblast.dtekUrl!, a.path[0].id, a.path[1].id);
-      final h = houses[a.path.last.id];
-      final type = '${h?['sub_type'] ?? ''}'.trim();
-      if (type.isEmpty) return null;
-      final start = '${h?['start_date'] ?? ''}'.trim();
-      final end = '${h?['end_date'] ?? ''}'.trim();
-      return [
-        type,
-        if (start.isNotEmpty) 'з $start',
-        if (end.isNotEmpty) 'орієнтовно до $end',
-      ].join('\n');
+      return houses[a.path.last.id];
     } catch (_) {
       return null;
     }
+  }
+
+  /// DTEK повертає для будинку поточне відключення: тип і час.
+  String? _dtekNotice(Map<String, dynamic>? h) {
+    final type = '${h?['sub_type'] ?? ''}'.trim();
+    if (type.isEmpty) return null;
+    final start = '${h?['start_date'] ?? ''}'.trim();
+    final end = '${h?['end_date'] ?? ''}'.trim();
+    return [
+      type,
+      if (start.isNotEmpty) 'з $start',
+      if (end.isNotEmpty) 'орієнтовно до $end',
+    ].join('\n');
   }
 
   RegionSchedule _parseDtek(Map<String, dynamic> raw, String source) {

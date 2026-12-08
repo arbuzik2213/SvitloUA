@@ -6,6 +6,7 @@ import 'package:share_plus/share_plus.dart';
 import 'i18n.dart';
 import 'models.dart';
 import 'places.dart';
+import 'sources/common.dart';
 
 /// Відключення черги місця на сьогодні й завтра: (день, проміжки).
 List<(int, List<PowerInterval>)> _days(Place place, RegionSchedule s, int now) {
@@ -42,9 +43,9 @@ String scheduleText(Place place, RegionSchedule s, {int? now}) {
   final days = _days(place, s, n);
   if (days.isEmpty) lines.add(tr('відключень не заплановано'));
   for (final (day, ivs) in days) {
-    final word = day == s.today
+    final word = day == kyivToday(n)
         ? tr('Сьогодні')
-        : day > s.today
+        : day > kyivToday(n)
             ? tr('Завтра')
             : '';
     final head = [if (word.isNotEmpty) word, kyivDate(day)].join(', ');

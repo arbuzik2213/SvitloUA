@@ -11,7 +11,8 @@ const backgroundTaskId = 'ua.svitlo.refresh';
 @pragma('vm:entry-point')
 void callbackDispatcher() {
   Workmanager().executeTask((task, data) async {
-    // Без екрана немає WebView: сайти DTEK — через дзеркало, Чернігів — пропускаємо.
+    // Без екрана немає WebView: для сайтів DTEK лишається збережений графік,
+    // Чернігів пропускаємо.
     DtekBridge.disabled = true;
     try {
       await refreshAllInBackground();

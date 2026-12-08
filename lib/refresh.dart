@@ -51,7 +51,14 @@ Future<void> refreshAllInBackground() async {
     if (o == null || place.address == null || !o.nativeSchedule) continue;
     try {
       final r = await service.load(o, place.address);
-      items.add((place, r.schedule));
+      // Черга будинку змінилася — зберігаємо нову (і для нагадувань, віджета).
+      var p = place;
+      final fresh = r.updatedAddress(place.address);
+      if (fresh != null) {
+        p = place.copyWith(address: fresh);
+        await PlaceStore.instance.update(p);
+      }
+      items.add((p, r.schedule));
       emergencies[place.id] = r.emergency;
     } catch (e) {
       debugPrint('background ${place.name}: $e');

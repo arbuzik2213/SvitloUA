@@ -2,6 +2,7 @@ import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 
 import '../models.dart';
+import '../sources/common.dart';
 import '../theme.dart';
 import '../widgets/day_strip.dart';
 import '../widgets/pressable.dart';
@@ -27,8 +28,8 @@ class AllQueuesScreen extends StatefulWidget {
 }
 
 class _AllQueuesScreenState extends State<AllQueuesScreen> {
-  late int _day = widget.schedule.sortedDays.contains(widget.schedule.today)
-      ? widget.schedule.today
+  late int _day = widget.schedule.sortedDays.contains(kyivToday())
+      ? kyivToday()
       : widget.schedule.sortedDays.first;
 
   @override
@@ -87,9 +88,9 @@ class _AllQueuesScreenState extends State<AllQueuesScreen> {
                             d: Padding(
                               padding: const EdgeInsets.symmetric(vertical: 8),
                               child: Text(
-                                d == widget.schedule.today
+                                d == kyivToday()
                                     ? tr('Сьогодні')
-                                    : d > widget.schedule.today
+                                    : d > kyivToday()
                                         ? tr('Завтра')
                                         : kyivShortDate(d),
                                 style: body(14,

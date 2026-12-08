@@ -93,6 +93,8 @@ class Oblast {
   List<String> get queueList {
     // У Києві 60 черг: 1.1 … 60.1 (підчерг .2 немає).
     if (id == 'kyiv') return [for (var i = 1; i <= 60; i++) 'GPV$i.1'];
+    // ДТЕК Дніпровські електромережі: 18 черг 1.1 … 18.1.
+    if (id == 'dnipro') return [for (var i = 1; i <= 18; i++) 'GPV$i.1'];
     if (id == 'chernivtsi') return [for (var i = 1; i <= 12; i++) 'GPV$i'];
     return const [
       'GPV1.1',
@@ -111,9 +113,6 @@ class Oblast {
   }
 }
 
-const _mirror =
-    'https://raw.githubusercontent.com/Baskerville42/outage-data-ua/main/data';
-
 /// Усі області, крім тимчасово окупованих. Київ першим, далі за алфавітом.
 const oblasts = <Oblast>[
   Oblast(
@@ -124,7 +123,6 @@ const oblasts = <Oblast>[
     yasnoRegion: 25,
     yasnoDsos: [902],
     hasCities: false,
-    mirrorUrl: '$_mirror/kyiv.json',
     webUrl: 'https://www.dtek-kem.com.ua/ua/shutdowns',
   ),
   Oblast(
@@ -149,7 +147,6 @@ const oblasts = <Oblast>[
     kind: RegionKind.yasno,
     yasnoRegion: 3,
     yasnoDsos: [301, 303],
-    mirrorUrl: '$_mirror/dnipro.json',
     webUrl: 'https://www.dtek-dnem.com.ua/ua/shutdowns',
   ),
   Oblast(
@@ -204,7 +201,6 @@ const oblasts = <Oblast>[
     company: 'ДТЕК Київські регіональні електромережі',
     kind: RegionKind.dtek,
     dtekUrl: 'https://www.dtek-krem.com.ua/ua/shutdowns',
-    mirrorUrl: '$_mirror/kyiv-region.json',
     webUrl: 'https://www.dtek-krem.com.ua/ua/shutdowns',
   ),
   Oblast(
@@ -234,7 +230,6 @@ const oblasts = <Oblast>[
     company: 'ДТЕК Одеські електромережі',
     kind: RegionKind.dtek,
     dtekUrl: 'https://www.dtek-oem.com.ua/ua/shutdowns',
-    mirrorUrl: '$_mirror/odesa.json',
     webUrl: 'https://www.dtek-oem.com.ua/ua/shutdowns',
   ),
   Oblast(
