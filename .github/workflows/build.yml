@@ -41,8 +41,9 @@ jobs:
           name: ios
           path: "*.ipa"
 
-  # Підписана збірка з віджетом → TestFlight. Потрібні секрети ASC_KEY_ID,
-  # ASC_ISSUER_ID, ASC_KEY_P8 (ключ App Store Connect API, роль Admin) і APPLE_TEAM_ID.
+  # Підписана збірка → TestFlight. Ручний підпис: сертифікат Apple Distribution
+  # і профіль App Store із секретів (створені через App Store Connect API).
+  # Поки без віджета: групу group.ua.svitlo.svitloUa ще треба привʼязати до App ID.
   testflight:
     runs-on: macos-latest
     env:
@@ -55,13 +56,32 @@ jobs:
         with:
           channel: stable
           cache: true
-      - name: Ключ App Store Connect
+      - name: Сертифікат, профіль і ключ API
         env:
+          DIST_P12: ${{ secrets.DIST_P12 }}
+          DIST_P12_PASSWORD: ${{ secrets.DIST_P12_PASSWORD }}
+          PROFILE_APP: ${{ secrets.PROFILE_APP }}
           ASC_KEY_P8: ${{ secrets.ASC_KEY_P8 }}
         run: |
+          KC="$RUNNER_TEMP/signing.keychain-db"
+          KCPW=$(openssl rand -hex 16)
+          security create-keychain -p "$KCPW" "$KC"
+          security set-keychain-settings -lut 21600 "$KC"
+          security unlock-keychain -p "$KCPW" "$KC"
+          echo "$DIST_P12" | base64 --decode > "$RUNNER_TEMP/dist.p12"
+          security import "$RUNNER_TEMP/dist.p12" -P "$DIST_P12_PASSWORD" -A -t cert -f pkcs12 -k "$KC"
+          security set-key-partition-list -S apple-tool:,apple:,codesign: -s -k "$KCPW" "$KC" >/dev/null
+          security list-keychains -d user -s "$KC" $(security list-keychains -d user | tr -d '"')
+          security find-identity -v -p codesigning "$KC"
+          rm "$RUNNER_TEMP/dist.p12"
+          PROFILES="$HOME/Library/MobileDevice/Provisioning Profiles"
+          mkdir -p "$PROFILES"
+          echo "$PROFILE_APP" | base64 --decode > "$RUNNER_TEMP/app.mobileprovision"
+          UUID=$(security cms -D -i "$RUNNER_TEMP/app.mobileprovision" | plutil -extract UUID raw -)
+          cp "$RUNNER_TEMP/app.mobileprovision" "$PROFILES/$UUID.mobileprovision"
+          echo "PROFILE_UUID=$UUID" >> $GITHUB_ENV
           mkdir -p ~/private_keys
           printf '%s\n' "$ASC_KEY_P8" > ~/private_keys/AuthKey_$ASC_KEY_ID.p8
-          echo "ASC_KEY_PATH=$HOME/private_keys/AuthKey_$ASC_KEY_ID.p8" >> $GITHUB_ENV
       # Номер збірки для App Store має лише зростати.
       - name: Номер збірки
         run: |
@@ -69,42 +89,53 @@ jobs:
           sed -i '' -E "s/^(version: [0-9.]+)\+[0-9]+/\1+$BN/" pubspec.yaml
           grep '^version' pubspec.yaml
       - run: flutter pub get
-      - run: ruby tool/add_widget_target.rb
-      - run: flutter build ios --release --config-only
-      - name: Архів (підпис через ключ API)
+      - name: Ручний підпис для Runner
         run: |
-          xcodebuild -workspace ios/Runner.xcworkspace -scheme Runner \
-            -configuration Release -destination 'generic/platform=iOS' \
-            -archivePath "$RUNNER_TEMP/Runner.xcarchive" archive \
-            -allowProvisioningUpdates \
-            -authenticationKeyPath "$ASC_KEY_PATH" \
-            -authenticationKeyID "$ASC_KEY_ID" \
-            -authenticationKeyIssuerID "$ASC_ISSUER_ID" | tail -n 80
-          test -d "$RUNNER_TEMP/Runner.xcarchive"
-      - name: Вивантаження в TestFlight
+          ruby -e '
+            require "xcodeproj"
+            p = Xcodeproj::Project.open("ios/Runner.xcodeproj")
+            t = p.targets.find { |x| x.name == "Runner" }
+            t.build_configurations.each do |c|
+              s = c.build_settings
+              s["CODE_SIGN_STYLE"] = "Manual"
+              s["DEVELOPMENT_TEAM"] = ENV["TEAM_ID"]
+              s["CODE_SIGN_IDENTITY"] = "iPhone Distribution"
+              s["CODE_SIGN_IDENTITY[sdk=iphoneos*]"] = "iPhone Distribution"
+              s["PROVISIONING_PROFILE_SPECIFIER"] = ENV["PROFILE_UUID"]
+            end
+            p.save'
+      - name: IPA
         run: |
           cat > "$RUNNER_TEMP/ExportOptions.plist" <<PLIST
           <?xml version="1.0" encoding="UTF-8"?>
           <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
           <plist version="1.0"><dict>
             <key>method</key><string>app-store-connect</string>
-            <key>destination</key><string>upload</string>
             <key>teamID</key><string>$TEAM_ID</string>
-            <key>signingStyle</key><string>automatic</string>
-            <key>manageAppVersionAndBuildNumber</key><false/>
+            <key>signingStyle</key><string>manual</string>
+            <key>signingCertificate</key><string>iPhone Distribution</string>
+            <key>provisioningProfiles</key><dict>
+              <key>ua.svitlo.svitloUa</key><string>$PROFILE_UUID</string>
+            </dict>
             <key>uploadSymbols</key><true/>
           </dict></plist>
           PLIST
-          xcodebuild -exportArchive \
-            -archivePath "$RUNNER_TEMP/Runner.xcarchive" \
-            -exportOptionsPlist "$RUNNER_TEMP/ExportOptions.plist" \
-            -exportPath "$RUNNER_TEMP/export" \
-            -allowProvisioningUpdates \
-            -authenticationKeyPath "$ASC_KEY_PATH" \
-            -authenticationKeyID "$ASC_KEY_ID" \
-            -authenticationKeyIssuerID "$ASC_ISSUER_ID"
+          flutter build ipa --release --export-options-plist="$RUNNER_TEMP/ExportOptions.plist"
+          ls -la build/ios/ipa
+      - name: Вивантаження в TestFlight
+        run: |
+          xcrun altool --upload-app --type ios -f build/ios/ipa/*.ipa \
+            --apiKey "$ASC_KEY_ID" --apiIssuer "$ASC_ISSUER_ID"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: testflight-ipa
+          path: build/ios/ipa/*.ipa
+          if-no-files-found: ignore
       - if: always()
-        run: rm -rf ~/private_keys
+        run: |
+          rm -rf ~/private_keys
+          security delete-keychain "$RUNNER_TEMP/signing.keychain-db" || true
 
   release:
     needs: ios
@@ -112,7 +143,7 @@ jobs:
     steps:
       - uses: actions/download-artifact@v4
         with:
-          merge-multiple: true
+          name: ios
       - uses: softprops/action-gh-release@v2
         with:
           tag_name: build-${{ github.run_number }}
