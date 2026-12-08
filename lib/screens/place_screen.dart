@@ -573,6 +573,7 @@ class _PlaceScreenState extends State<PlaceScreen> with WidgetsBindingObserver {
       const SizedBox(height: 28),
       Center(
         child: DayDial(
+          size: _dialSize,
           intervals: [PowerInterval(_now - 86400, _now + 2 * 86400, Power.on)],
           now: _now,
           child: _dialCenter(p, tr('Графіків немає'), tr('найімовірніше,\nвідключень не буде'), null),
@@ -637,6 +638,7 @@ class _PlaceScreenState extends State<PlaceScreen> with WidgetsBindingObserver {
       const SizedBox(height: 28),
       Center(
         child: DayDial(
+          size: _dialSize,
           intervals: intervals,
           now: _now,
           child: _dialCenter(p, title, subtitle, left),
@@ -685,6 +687,10 @@ class _PlaceScreenState extends State<PlaceScreen> with WidgetsBindingObserver {
     ));
     return widgets;
   }
+
+  /// На iPad циферблат більший.
+  double get _dialSize =>
+      MediaQuery.sizeOf(context).shortestSide >= 600 ? 340 : 280;
 
   bool _isLastSlot(List<PowerInterval> intervals, PowerInterval iv) =>
       identical(intervals.last, iv);
