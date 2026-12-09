@@ -138,6 +138,19 @@ jobs:
         run: |
           xcrun altool --upload-app --type ios -f build/ios/ipa/*.ipa \
             --apiKey "$ASC_KEY_ID" --apiIssuer "$ASC_ISSUER_ID"
+      # Збірка для симулятора — щоб запускати в браузері на appetize.io
+      # (туди вантажать .zip з Runner.app, зібраним під симулятор).
+      - name: Симулятор (appetize.io)
+        continue-on-error: true
+        run: |
+          flutter build ios --simulator --debug
+          cd build/ios/iphonesimulator && zip -qry "$GITHUB_WORKSPACE/Svitlo-simulator.zip" Runner.app
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: simulator
+          path: Svitlo-simulator.zip
+          if-no-files-found: ignore
       - uses: actions/upload-artifact@v4
         if: always()
         with:
