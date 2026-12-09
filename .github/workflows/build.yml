@@ -50,9 +50,9 @@ jobs:
   # і профіль App Store із секретів (створені через App Store Connect API).
   # Поки без віджета: групу group.ua.svitlo.svitloUa ще треба привʼязати до App ID.
   testflight:
-    # SDK iOS 27.1 (Xcode 27) — інакше на iPhone Duo застосунок у режимі
+    # SDK iOS 27 (Xcode 27) — інакше на iPhone Duo застосунок у режимі
     # сумісності, а не на весь екран.
-    runs-on: macos-26
+    runs-on: xcode-27
     env:
       ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
       ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
@@ -143,7 +143,22 @@ jobs:
       - name: Симулятор (appetize.io)
         continue-on-error: true
         run: |
+          # Google ML Kit (OCR для Чернігова) не має збірки під arm64-симулятор,
+          # а симулятори iOS 27 (iPhone 18, iPhone Duo) — лише arm64.
+          # Тож у збірці для симулятора OCR вимикаємо.
+          python3 - <<'PY'
+          import re
+          p = 'lib/sources/ocr.dart'; s = open(p).read()
+          s = s.replace("import 'package:google_mlkit_text_recognition/google_mlkit_text_recognition.dart';\n", "")
+          a = s.index('Future<List<OcrLine>> recognizeImage'); b = s.index('final _queueLabel')
+          s = s[:a] + "Future<List<OcrLine>> recognizeImage(Uint8List bytes) async =>\n    throw UnsupportedError('OCR is not available in the simulator build');\n\n" + s[b:]
+          open(p, 'w').write(s)
+          p = 'pubspec.yaml'; s = open(p).read()
+          s = re.sub(r'\n  google_mlkit_text_recognition:[^\n]*', '', s); open(p, 'w').write(s)
+          PY
+          flutter pub get
           flutter build ios --simulator --debug
+          lipo -info build/ios/iphonesimulator/Runner.app/Runner
           cd build/ios/iphonesimulator && zip -qry "$GITHUB_WORKSPACE/Svitlo-simulator.zip" Runner.app
       - uses: actions/upload-artifact@v4
         if: always()
