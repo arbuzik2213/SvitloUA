@@ -50,7 +50,9 @@ jobs:
   # і профіль App Store із секретів (створені через App Store Connect API).
   # Поки без віджета: групу group.ua.svitlo.svitloUa ще треба привʼязати до App ID.
   testflight:
-    runs-on: macos-15-intel
+    # SDK iOS 27.1 (Xcode 27) — інакше на iPhone Duo застосунок у режимі
+    # сумісності, а не на весь екран.
+    runs-on: macos-26
     env:
       ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
       ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}

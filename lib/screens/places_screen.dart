@@ -62,7 +62,13 @@ Future<String?> askPlaceName(BuildContext context, {String? initial}) {
 
 /// Головне меню: усі збережені графіки, додавання нового, налаштування.
 class PlacesScreen extends StatefulWidget {
-  const PlacesScreen({super.key});
+  const PlacesScreen({super.key, this.onOpen, this.selectedId});
+
+  /// Дві панелі: графік відкривається праворуч, а не окремим екраном.
+  final void Function(Place place)? onOpen;
+
+  /// Обране місце (підсвічуємо картку в лівій панелі).
+  final String? selectedId;
 
   @override
   State<PlacesScreen> createState() => _PlacesScreenState();
@@ -153,6 +159,10 @@ class _PlacesScreenState extends State<PlacesScreen>
   }
 
   Future<void> _open(Place p) async {
+    if (widget.onOpen != null) {
+      widget.onOpen!(p);
+      return;
+    }
     await Navigator.push(
         context, MaterialPageRoute(builder: (_) => PlaceScreen(placeId: p.id)));
     _refresh();
@@ -196,6 +206,7 @@ class _PlacesScreenState extends State<PlacesScreen>
                           '${places[i].id}-$_generation-${places[i].address?.queue}'),
                       place: places[i],
                       now: _now,
+                      selected: places[i].id == widget.selectedId,
                       onTap: () => _open(places[i]),
                       onLoaded: (r) => _onLoaded(places[i], r),
                     ),
@@ -301,8 +312,10 @@ class _PlaceCard extends StatefulWidget {
     required this.now,
     required this.onTap,
     required this.onLoaded,
+    this.selected = false,
   });
   final Place place;
+  final bool selected;
   final int now;
   final VoidCallback onTap;
   final ValueChanged<LoadResult> onLoaded;
@@ -363,7 +376,9 @@ class _PlaceCardState extends State<_PlaceCard> {
         decoration: BoxDecoration(
           color: p.surface,
           borderRadius: BorderRadius.circular(20),
-          border: Border.all(color: p.line),
+          border: Border.all(
+              color: widget.selected ? p.ink : p.line,
+              width: widget.selected ? 1.5 : 1),
         ),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,

@@ -26,8 +26,12 @@ import '../i18n.dart';
 
 /// Графік одного збереженого місця.
 class PlaceScreen extends StatefulWidget {
-  const PlaceScreen({super.key, required this.placeId});
+  const PlaceScreen({super.key, required this.placeId, this.embedded = false});
   final String placeId;
+
+  /// Права панель головного екрана (розкритий iPhone Duo, iPad): без кнопки
+  /// «назад», після видалення нікуди не переходимо.
+  final bool embedded;
 
   @override
   State<PlaceScreen> createState() => _PlaceScreenState();
@@ -218,7 +222,7 @@ class _PlaceScreenState extends State<PlaceScreen> with WidgetsBindingObserver {
     if (ok != true || _place == null) return;
     await StatsStore.instance.forget(_place!.id);
     await PlaceStore.instance.remove(_place!.id);
-    if (mounted) Navigator.pop(context);
+    if (mounted && !widget.embedded) Navigator.pop(context);
   }
 
   Future<void> _addToCalendar() async {
@@ -298,6 +302,9 @@ class _PlaceScreenState extends State<PlaceScreen> with WidgetsBindingObserver {
   Widget _topBar(Palette p) => Padding(
         padding: const EdgeInsets.fromLTRB(8, 4, 8, 0),
         child: Row(children: [
+          if (widget.embedded)
+            const SizedBox(height: 40)
+          else
           Pressable(
             onTap: () => Navigator.maybePop(context),
             child: Padding(

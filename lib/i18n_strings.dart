@@ -550,4 +550,11 @@ const translations = <String, List<String>>{
   'Область або місто': ['Region or city', 'Región o ciudad', 'Obwód lub miasto', 'Region oder Stadt'],
   'ОБЛАСТІ': ['REGIONS', 'REGIONES', 'OBWODY', 'REGIONEN'],
   'МІСТА': ['CITIES', 'CIUDADES', 'MIASTA', 'STÄDTE'],
+  // Дві панелі (розкритий iPhone Duo, iPad)
+  'Додайте адресу ліворуч — тут зʼявиться графік.': [
+    'Add an address on the left — the schedule will appear here.',
+    'Añade una dirección a la izquierda: aquí aparecerá el horario.',
+    'Dodaj adres po lewej — tutaj pojawi się harmonogram.',
+    'Fügen Sie links eine Adresse hinzu – hier erscheint der Zeitplan.',
+  ],
 };

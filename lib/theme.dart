@@ -2,6 +2,7 @@ import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 
 import 'models.dart';
+import 'widgets/adaptive.dart';
 
 /// Акцентний колір «світло є»: кнопки, циферблат, смуги.
 enum Accent {
@@ -191,12 +192,13 @@ ThemeData buildTheme(Brightness brightness,
     ),
     progressIndicatorTheme: ProgressIndicatorThemeData(color: p.ink),
     // Однакові «айфонні» переходи між екранами на всіх платформах.
+    // На широкому екрані (iPad, розкритий iPhone Duo) — колонкою посередині.
     pageTransitionsTheme: const PageTransitionsTheme(builders: {
-      TargetPlatform.android: CupertinoPageTransitionsBuilder(),
-      TargetPlatform.iOS: CupertinoPageTransitionsBuilder(),
-      TargetPlatform.macOS: CupertinoPageTransitionsBuilder(),
-      TargetPlatform.linux: CupertinoPageTransitionsBuilder(),
-      TargetPlatform.windows: CupertinoPageTransitionsBuilder(),
+      TargetPlatform.android: ReadablePageTransitionsBuilder(),
+      TargetPlatform.iOS: ReadablePageTransitionsBuilder(),
+      TargetPlatform.macOS: ReadablePageTransitionsBuilder(),
+      TargetPlatform.linux: ReadablePageTransitionsBuilder(),
+      TargetPlatform.windows: ReadablePageTransitionsBuilder(),
     }),
     cupertinoOverrideTheme: CupertinoThemeData(
       primaryColor: p.ink,
